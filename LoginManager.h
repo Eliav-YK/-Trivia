@@ -3,6 +3,7 @@
 class LoginRequestHandler : public IRequestHandler
 {
 public:
+	LoginRequestHandler();
 	/*
 	bool isRequestRelevant(RequestInfo& requestInformation);
 	RequestResult handleRequest(RequestInfo& requestInformation);
