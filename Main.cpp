@@ -29,6 +29,10 @@ void handleClient(SOCKET clientSocket)
         {
             std::cout << "Received: " << std::string(buffer, bytesRead) << std::endl;
         }
+        if (std::string(buffer, bytesRead) == "Hello")
+        {
+            send(clientSocket, "Hello", 5, 0);
+        }
     }
     if (std::string(buffer, bytesRead) == "EXIT")
     {
