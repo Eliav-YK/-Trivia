@@ -8,6 +8,7 @@
 #include "LoginManager.h"
 #include <WinSock2.h>
 #define PORT 1252
+#pragma comment(lib, "ws2_32.lib") // required to use the funcitons
 std::map<SOCKET, LoginRequestHandler*> clients;
 std::mutex clientsMutex;
 bool serverRunning = true;
@@ -76,7 +77,7 @@ void startServer(int port)
         return;
     }
 
-
+    std::cout << " Server is listening on port " << port << "..." << std::endl;
     while (serverRunning) 
     {
         SOCKET clientSocket = accept(serverSocket, nullptr, nullptr);
