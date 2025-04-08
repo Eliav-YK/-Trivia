@@ -1,15 +1,14 @@
 import socket
 
 IP = "127.0.0.1"
-PORT = 1252
-
 def main():
-    if not (1024 <= PORT <= 65535):
+    port = int(input("add port: "))
+    if not (1024 <= port <= 65535):
         print("port number must be between 1024 and 65535")
         return
     try:
         client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        client_socket.connect((IP, PORT))
+        client_socket.connect((IP, port))
         response = client_socket.recv(5).decode()
         print(f"Received: {response}")
         if response == "Hello":
