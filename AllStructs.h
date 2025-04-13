@@ -1,0 +1,95 @@
+#pragma once
+#include <iostream>
+#define BIGGEST_MESSAGE 1098
+#define FAILLURE 100
+#define SUCCSESS 101
+class IRequestHandler;
+
+
+struct RequestResult
+{
+	std::string response;
+	IRequestHandler* requestHandler;
+	std::string username;
+};
+// responses structs for Sending messagees
+struct LoginResponse : public RequestResult
+{
+	unsigned int status;
+
+public:
+	LoginResponse(const std::string& inResponse, IRequestHandler* inHandler, const std::string& inUsername, unsigned int inStatus)
+		: status(inStatus)
+	{
+		response = inResponse;
+		requestHandler = inHandler;
+		username = inUsername;
+	}
+};
+
+struct SignUpResponse : public RequestResult
+{
+	unsigned int status;
+
+public:
+	SignUpResponse(const std::string& inResponse, IRequestHandler* inHandler, const std::string& inUsername, unsigned int inStatus)
+		: status(inStatus)
+	{
+		response = inResponse;
+		requestHandler = inHandler;
+		username = inUsername;
+	}
+};
+
+struct ErrorResponse : public RequestResult
+{
+	std::string message;
+
+public:
+	ErrorResponse(const std::string& inResponse, IRequestHandler* inHandler, const std::string& inUsername, const std::string& inMessage)
+		: message(inMessage)
+	{
+		response = inResponse;
+		requestHandler = inHandler;
+		username = inUsername;
+	}
+};
+
+
+
+// requests over here for the Reciving information 
+struct Request
+{
+	unsigned int id;
+	time_t recivalTime;
+	std::string buffer;
+};
+struct LoginRequest : public Request
+{
+	std::string username;
+	std::string password;
+
+public:
+	LoginRequest(unsigned int inId, const time_t& inRecivalTime, const std::string& inBuffer, const std::string& inUsername, const std::string& inPassword)
+		: username(inUsername), password(inPassword)
+	{
+		id = inId;
+		recivalTime = inRecivalTime;
+		buffer = inBuffer;
+	}
+};
+struct SignupRequest : public Request
+{
+	std::string username;
+	std::string password;
+	std::string email;
+
+public:
+	SignupRequest(unsigned int inId, const time_t& inRecivalTime, const std::string& inBuffer, const std::string& inUsername, const std::string& inPassword, const std::string& inEmail)
+		: username(inUsername), password(inPassword), email(inEmail)
+	{
+		id = inId;
+		recivalTime = inRecivalTime;
+		buffer = inBuffer;
+	}
+};
