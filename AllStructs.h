@@ -1,8 +1,11 @@
 #pragma once
 #include <iostream>
 #define BIGGEST_MESSAGE 1098
-#define FAILLURE 100
-#define SUCCSESS 101
+#define SUCCESS 0x00 // 0
+#define FAILURE 0x01 // 1
+#define RESPOND_LOGIN 51
+#define RESPOND_SIGNUP 50
+#define RESPOND_ERROR 55
 class IRequestHandler;
 
 
