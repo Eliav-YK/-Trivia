@@ -127,10 +127,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="AllStructs.h" />
     <ClInclude Include="IRequestHandler.h" />
     <ClInclude Include="LoginManager.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="LoginManager.cpp" />
     <ClCompile Include="Main.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
