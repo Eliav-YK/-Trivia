@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include <vector> 
+#include <ctime>
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1
@@ -9,11 +10,12 @@
 #define RESPOND_SIGNUP 50
 #define RESPOND_ERROR 55
 class IRequestHandler;
+using Byte = unsigned char; // cooler 
 struct RequestInfo
 {
-	unsigned int id;                     // χεγ δδεγςδ (ξδ-byte δψΰωεο)
-	time_t recivalTime;                  // ζξο χαμϊ δαχωδ
-	std::vector<unsigned char> buffer;   // ϊελο δαχωδ ςφξδ (JSON)
+	unsigned int id;                     // Χ§Χ•Χ“ Χ”Χ”Χ•Χ“ΧΆΧ” (ΧΧ”-byte Χ”Χ¨ΧΧ©Χ•Χ)
+	time_t recivalTime;                  // Χ–ΧΧ Χ§Χ‘ΧΧª Χ”Χ‘Χ§Χ©Χ”
+	std::vector<unsigned char> buffer;   // ΧªΧ•Χ›Χ Χ”Χ‘Χ§Χ©Χ” ΧΆΧ¦ΧΧ” (JSON)
 };
 
 struct RequestResult
@@ -103,3 +105,4 @@ public:
 		buffer = inBuffer;
 	}
 };
+
