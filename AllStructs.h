@@ -1,5 +1,7 @@
 #pragma once
 #include <iostream>
+#include <string>
+#include <vector> 
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1
@@ -7,11 +9,16 @@
 #define RESPOND_SIGNUP 50
 #define RESPOND_ERROR 55
 class IRequestHandler;
-
+struct RequestInfo
+{
+	unsigned int id;                     // קוד ההודעה (מה-byte הראשון)
+	time_t recivalTime;                  // זמן קבלת הבקשה
+	std::vector<unsigned char> buffer;   // תוכן הבקשה עצמה (JSON)
+};
 
 struct RequestResult
 {
-	std::string response;
+	std::string  response;  
 	IRequestHandler* requestHandler;
 	std::string username;
 };
