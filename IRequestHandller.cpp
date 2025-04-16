@@ -5,7 +5,7 @@
 
 bool LoginRequestHandller::isRequestRelevant(const Request& req)
 {
-    return req.id == RESPOND_LOGIN; 
+    return true; 
 }
 
 RequestResult* LoginRequestHandller::handleRequest(const Request& req)
