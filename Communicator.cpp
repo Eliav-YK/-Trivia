@@ -1,4 +1,5 @@
 #include "Communicator.h"
+#include "IRequestHandler.h"
 #define BUFFER_SIZE 500
 
 void Communicator::bindAndListen()
@@ -21,59 +22,59 @@ void Communicator::bindAndListen()
 
 std::thread Communicator::startThreadForNewClient(const SOCKET& user)
 {
-	return std::thread([this, user]() {
-		std::cout << "Thread started for client: " << user << std::endl;
+    return std::thread([this, user]() {
+        std::cout << "Thread started for client: " << user << std::endl;
 
-		char buffer[1024];
-		while (true)
-		{
-			int bytesReceived = recv(user, buffer, sizeof(buffer), 0);
-			if (bytesReceived <= 0)
-			{
-				std::cout << "Client disconnected: " << user << std::endl;
-				closesocket(user);
-				break;
-			}
+        char buffer[1024];
+        while (true)
+        {
+            int bytesReceived = recv(user, buffer, sizeof(buffer), 0);
+            if (bytesReceived <= 0)
+            {
+                std::cout << "Client disconnected: " << user << std::endl;
+                closesocket(user);
+                break;
+            }
 
-			std::cout << "Received from client " << user << ": " << std::string(buffer, bytesReceived) << std::endl;
+            std::vector<unsigned char> data(buffer, buffer + bytesReceived);
 
-			try
-			{
-				// Deserialize received bytes to Request
-				std::vector<unsigned char> data(buffer, buffer + bytesReceived);
-				Request req = JsonRequestPacketDeserializer::deserializeRequest(data);
+            try
+            {
+                // Deserialize the incoming request
+                Request req = JsonRequestPacketDeserializer::deserializeRequest(data);
 
-				if (req.id == RESPOND_LOGIN) // Assuming 1 is the LOGIN ID
-				{
-					// Deserialize login request
-					LoginRequest login = JsonRequestPacketDeserializer::deserializeLoginRequest(req);
+                // Create an instance of the login handler
+                LoginRequestHandller loginHandler;
 
-					// Create dummy LoginResponse with SUCCESS
-					LoginResponse response("Status: 1", nullptr, login.username, SUCCESS);
+                // Check if the request is relevant
+                if (loginHandler.isRequestRelevant(req))
+                {
+                    RequestResult* result = loginHandler.handleRequest(req);
 
-					// Serialize the response and send it back
-					std::vector<unsigned char> serialized = JsonResponsePacketSerializer::serializeResponse(response);
-					send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
-				}
-				else
-				{
-					// Handle unknown request ID
-					std::string msg = "Unknown request type.";
-					ErrorResponse err(msg, nullptr, "", msg);
-					std::vector<unsigned char> serialized = JsonResponsePacketSerializer::serializeResponse(err);
-					send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
-				}
-			}
-			catch (const std::exception& e)
-			{
-				std::string msg = std::string("Error processing request: ") + e.what();
-				ErrorResponse err(msg, nullptr, "", msg);
-				std::vector<unsigned char> serialized = JsonResponsePacketSerializer::serializeResponse(err);
-				send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
-			}
-		}
-		});
+                    // Send the response
+                    send(user, result->response.c_str(), result->response.size(), 0);
+
+                    delete result;
+                }
+                else
+                {
+                    std::string msg = "Unknown request type.";
+                    ErrorResponse err(msg, nullptr, "", msg);
+                    std::vector<unsigned char> serialized = JsonResponsePacketSerializer::serializeResponse(err);
+                    send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
+                }
+            }
+            catch (const std::exception& e)
+            {
+                std::string msg = std::string("Error: ") + e.what();
+                ErrorResponse err(msg, nullptr, "", msg);
+                std::vector<unsigned char> serialized = JsonResponsePacketSerializer::serializeResponse(err);
+                send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
+            }
+        }
+        });
 }
+
 void Communicator::handleRequests() {
 	SOCKET listener = socket(AF_INET, SOCK_STREAM, NULL);
 
