@@ -104,8 +104,7 @@ void Communicator::handleRequests() {
 			continue;
 		}
 
-		// Properly bind the instance of the Communicator to the member function
-		std::thread(&Communicator::startThreadForNewClient, this, cSock).detach();  // Use 'this' to bind the method
+		std::thread(&Communicator::startThreadForNewClient, this, cSock).detach();  
 	}
 
 	closesocket(listener);
