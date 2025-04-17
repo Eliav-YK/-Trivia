@@ -1,0 +1,13 @@
+#pragma once
+#include <vector>
+#include <ctime>
+#include <string>
+#include "ALLSTRUCTS.h"
+#include "json.hpp"
+
+class JsonRequestPacketDeserializer {
+public:
+    static Request deserializeRequest(const std::vector<unsigned char>& fullBuffer);
+    static LoginRequest deserializeLoginRequest(const Request& request);
+    static SignupRequest deserializeSignupRequest(const Request& request);
+};
