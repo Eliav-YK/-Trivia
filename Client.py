@@ -13,6 +13,36 @@ def build_message(code, data_json):
     header = struct.pack('>BI', code, length) 
     return header + data_bytes
 
+def parse_server_response(response_bytes):
+    try:
+        code, length = struct.unpack('>BI', response_bytes[:5])
+        json_data = response_bytes[5:5+length].decode()
+        response_json = json.loads(json_data)
+
+        print(f"Response Code: {code}")
+        print(f"Response Content: {response_json}")
+
+        message = response_json.get("message", "")
+        if "already exists" in message:
+            print("The user already exists. You cannot sign up with this username.")
+        elif "registered successfully" in message:
+            print("Successfully registered!")
+        elif "login successful" in message:
+            print("Successfully logged in!")
+        elif "wrong password" in message:
+            print("Wrong password.")
+        elif "user not found" in message:
+            print("User not found.")
+        elif "already connected" in message:
+            print("The user is already connected from another device.")
+        elif "connected users" in message:
+            print(f"Connected users: {response_json.get('users', [])}")
+        else:
+            print("ℹGeneral response:", message)
+    except Exception as e:
+        print(f"Error parsing server response: {e}")
+
+# main function
 def main():
     port = int(input("Enter port: "))
     if not (1024 <= port <= 65535):
@@ -48,15 +78,14 @@ def main():
         client_socket.connect((IP, port))
 
         client_socket.sendall(message)
-        print(f"Sent: {data}")
+        print(f"📤 Sent: {data}")
 
-        response = client_socket.recv(1024)
-        print("Received response:")
-        print(response)
+        response = client_socket.recv(4096)
+        parse_server_response(response)
 
         client_socket.close()
     except Exception as e:
-        print(f"Socket error: {e}")
+        print(f"Communication error: {e}")
 
 if __name__ == "__main__":
     main()
