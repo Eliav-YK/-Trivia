@@ -1,47 +1,69 @@
 #include "LoginManager.h"
 
-LoginRequestHandler::LoginRequestHandler()
+LoginManager::LoginManager()
 {
-
+    m_DataBase = nullptr; 
 }
 
-bool LoginRequestHandler::isRequestRelevant(RequestInfo& requestInformation)
+int LoginManager::SiginUp(std::string& name, std::string& passcode, std::string& mail)
 {
-	return requestInformation.id == LOGIN_CODE || requestInformation.id == SIGNUP_CODE; 
-}
-RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation)
-{
-    if (!isRequestRelevant(requestInformation))
+    if (!m_DataBase)
+        return FAILLURE;
+
+    try
     {
-        ErrorResponse err("Request not relevant", this, "", "The request is not allowed at this stage"); 
-        std::vector <unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(err);
-        std::string str(buffer.begin(), buffer.end()); 
-        return { str, this, "" }; 
+        if (m_DataBase->doesUserExists(name))
+        {
+            return FAILLURE; 
+        }
+
+        return m_DataBase->addNewUser(name, mail, passcode);
     }
-    switch (requestInformation.id)
+    catch (const std::exception& e)
     {
-    case LOGIN_CODE: 
-        return login(requestInformation); 
-    case SIGNUP_CODE: 
-        return signinUp(requestInformation);  
+        std::cerr << "Signup error: " << e.what() << std::endl;
+        return FAILLURE;
     }
-}
-RequestResult LoginRequestHandler::login(RequestInfo& requestInfo)
-{
-    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
-    LoginRequest loginReq = JsonRequestPacketDeserializer::deserializeLoginRequest(baseRequest);
-    LoginResponse response("Login successful", this, loginReq.username, SUCCESS); 
-    std::vector <unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response); 
-    std::string str(buffer.begin(), buffer.end());
-    return { str, this, loginReq.username };
 }
 
-RequestResult LoginRequestHandler::signinUp(RequestInfo& requestInfo)
+int LoginManager::login(std::string& name, std::string& passcode)
 {
-    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
-    SignupRequest signupReq = JsonRequestPacketDeserializer::deserializeSignupRequest(baseRequest);
-    SignUpResponse response("Signup successful", this, signupReq.username, SUCCESS); 
-    std::vector <unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response); 
-    std::string str(buffer.begin(), buffer.end()); 
-    return { str, this, signupReq.username }; 
+    if (!m_DataBase)
+        return FAILLURE;
+
+    try
+    {
+        if (!m_DataBase->doesUserExists(name))
+        {
+            return FAILLURE;
+        }
+
+        if (m_DataBase->doesPasswordMatch(passcode, name) == SUCSSES)
+        {
+            LoggedUser user(name);
+            m_loggedUsers.push_back(user);
+            return SUCSSES;
+        }
+
+        return FAILLURE;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Login error: " << e.what() << std::endl;
+        return FAILLURE;
+    }
+}
+
+int LoginManager::logout(std::string& name)
+{
+    for (auto it = m_loggedUsers.begin(); it != m_loggedUsers.end(); ++it)
+    {
+        if (it->getUserName() == name)
+        {
+            m_loggedUsers.erase(it);
+            return SUCSSES;
+        }
+    }
+
+    return FAILLURE; // User wasn't logged in
 }
