@@ -1,25 +1,19 @@
 #pragma once
-
-#include "IRequestHandler.h"
-#include "string"
+#include "IDataBase.h"
+#include "LoginManager.h"
 #include "AllStructs.h"
-#include "JsonResponsePacketSerializer.h"
-#include "JsonRequestPacketDeserializer.h"
-#define LOGIN_CODE 114
-#define SIGNUP_CODE 115
-class LoginRequestHandler : public IRequestHandler
+#include <vector>
+#include <iostream>
+#include "LoggedUser.h"
+class LoginManager
 {
-public:
-	LoginRequestHandler();
-	
-	bool isRequestRelevant(RequestInfo& requestInformation);
-	RequestResult handleRequest(RequestInfo& requestInformation);
-	RequestResult login(RequestInfo& requestInformation);
-	RequestResult signinUp(RequestInfo& requestInformation);
-
-	
-
 private:
-	//m_loginManager
+	IDataBase* m_DataBase;
+	std::vector<LoggedUser> m_loggedUsers;
+public:
+	LoginManager();
+	int SiginUp(std::string& name, std::string& passcode, std::string& mail);
 
+	int login(std::string& name, std::string& passcode);
+	int logout(std::string& name);
 };

@@ -1,24 +1,23 @@
 #include "Communicator.h"
 #include "IRequestHandler.h"
+#include "LoginRequestHandler.h"
 #define BUFFER_SIZE 500
 
 void Communicator::bindAndListen()
 {
+    WSADATA wsData;
+    WORD ver = MAKEWORD(2, 2); // Correct WINVERSION to MAKEWORD
+    int ws = WSAStartup(ver, &wsData);
 
-	WSADATA wsData;
-	WORD ver = WINVERSION;
-	int ws = WSAStartup(ver, &wsData);
-
-	if (ws != 0)
-	{
-		std::cout << "Can't initialize winsock." << std::endl;
-	}
-
-	else
-	{
-		handleRequests();
-	}
-}	
+    if (ws != 0)
+    {
+        std::cout << "Can't initialize winsock." << std::endl;
+    }
+    else
+    {
+        handleRequests();
+    }
+}
 
 std::thread Communicator::startThreadForNewClient(const SOCKET& user)
 {
@@ -40,21 +39,19 @@ std::thread Communicator::startThreadForNewClient(const SOCKET& user)
 
             try
             {
-                // Deserialize the incoming request
                 Request req = JsonRequestPacketDeserializer::deserializeRequest(data);
 
-                // Create an instance of the login handler
-                LoginRequestHandller loginHandler;
+                RequestInfo requestInfo;
+                requestInfo.id = req.id;
+                requestInfo.recivalTime = req.recivalTime;
+                requestInfo.buffer = std::vector<unsigned char>(req.buffer.begin(), req.buffer.end());
 
-                // Check if the request is relevant
-                if (loginHandler.isRequestRelevant(req))
+                LoginRequestHandler loginHandler;
+
+                if (loginHandler.isRequestRelevant(requestInfo))
                 {
-                    RequestResult* result = loginHandler.handleRequest(req);
 
-                    // Send the response
-                    send(user, result->response.c_str(), result->response.size(), 0);
-
-                    delete result;
+                    RequestResult result = loginHandler.handleRequest(requestInfo);
                 }
                 else
                 {
@@ -72,44 +69,41 @@ std::thread Communicator::startThreadForNewClient(const SOCKET& user)
                 send(user, reinterpret_cast<const char*>(serialized.data()), serialized.size(), 0);
             }
         }
-        });
+        }); 
 }
 
 void Communicator::handleRequests() {
-	SOCKET listener = socket(AF_INET, SOCK_STREAM, NULL);
+    SOCKET listener = socket(AF_INET, SOCK_STREAM, NULL);
 
-	if (listener == INVALID_SOCKET) {
-		std::cout << "Error creating socket." << std::endl;
-		return;
-	}
-	std::cout << "waiting for user!" << std::endl;
+    if (listener == INVALID_SOCKET) {
+        std::cout << "Error creating socket." << std::endl;
+        return;
+    }
+    std::cout << "waiting for user!" << std::endl;
 
-	sockaddr_in hint;
-	hint.sin_family = AF_INET;
-	hint.sin_port = htons(PORT);
-	hint.sin_addr.S_un.S_addr = INADDR_ANY;
+    sockaddr_in hint;
+    hint.sin_family = AF_INET;
+    hint.sin_port = htons(PORT);
+    hint.sin_addr.S_un.S_addr = INADDR_ANY;
 
-	bind(listener, (sockaddr*)&hint, sizeof(hint));
-	listen(listener, SOMAXCONN);
+    bind(listener, (sockaddr*)&hint, sizeof(hint));
+    listen(listener, SOMAXCONN);
 
-	sockaddr_in client;
-	int clientSize = sizeof(client);
-	SOCKET cSock;
+    sockaddr_in client;
+    int clientSize = sizeof(client);
+    SOCKET cSock;
 
-	while (true)
-	{
-		cSock = accept(listener, (sockaddr*)&client, &clientSize);
-		if (cSock == INVALID_SOCKET) {
-			std::cout << "Error accepting client." << std::endl;
-			continue;
-		}
+    while (true)
+    {
+        cSock = accept(listener, (sockaddr*)&client, &clientSize);
+        if (cSock == INVALID_SOCKET) {
+            std::cout << "Error accepting client." << std::endl;
+            continue;
+        }
 
-		std::thread(&Communicator::startThreadForNewClient, this, cSock).detach();  
-	}
+        std::thread(&Communicator::startThreadForNewClient, this, cSock).detach();
+    }
 
-	closesocket(listener);
+    closesocket(listener);
 }
-Communicator::Communicator()
-{
 
-}
