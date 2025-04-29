@@ -152,3 +152,17 @@ struct HighScoreResponse
 	std::string highScores;
 	std::string statistics;
 };
+struct GetPlayersInRoomRequest {};
+
+struct JoinRoomRequest
+{
+	unsigned int roomId;
+};
+
+struct CreateRoomRequest
+{
+	std::string roomName;
+	unsigned int maxUsers;
+	unsigned int questionCount;
+	unsigned int answerTimeout;
+};
