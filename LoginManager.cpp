@@ -30,7 +30,7 @@ int LoginManager::login(std::string& name, std::string& passcode)
 {
     if (!m_DataBase)
         return FAILLURE;
-
+    
     try
     {
         if (!m_DataBase->doesUserExists(name))

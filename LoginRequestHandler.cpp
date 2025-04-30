@@ -1,19 +1,18 @@
-#include "LoginRequestHandler.h"
+﻿#include "LoginRequestHandler.h"
+#include "RequestHandlerFactory.h"
 
-LoginRequestHandler::LoginRequestHandler(RequestHandllerFactory& handlerFactory)
+LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& handlerFactory)
     : m_handlerFactory(handlerFactory)
 {
 }
 
-bool LoginRequestHandler::isRequestRelevant(RequestInfo requestInformation)
+bool LoginRequestHandler::isRequestRelevant(RequestInfo& requestInformation)
 {
     return requestInformation.id == LOGIN_CODE || requestInformation.id == SIGNUP_CODE;
 }
 
 RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation)
 {
-
-
     switch (requestInformation.id)
     {
     case LOGIN_CODE:
@@ -21,10 +20,11 @@ RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation
     case SIGNUP_CODE:
         return signinUp(requestInformation);
     default:
+        return { "", nullptr, "" };
     }
 }
 
-RequestResult LoginRequestHandler::login(RequestInfo& requestInfo)
+RequestResult LoginRequestHandler::login(RequestInfo requestInfo)
 {
     Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
     LoginRequest loginReq = JsonRequestPacketDeserializer::deserializeLoginRequest(baseRequest);
@@ -52,17 +52,20 @@ RequestResult LoginRequestHandler::login(RequestInfo& requestInfo)
     };
 }
 
-
-RequestResult LoginRequestHandler::signinUp(RequestInfo& requestInfo)
+RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
 {
     Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
     SignupRequest signupReq = JsonRequestPacketDeserializer::deserializeSignupRequest(baseRequest);
 
     int result = m_handlerFactory.getLoginManager().SiginUp(signupReq.username, signupReq.password, signupReq.email);
 
-    std::string message = result == SUCSSES ? "Signup successful" : "Signup failed";
+    std::string message = result == SUCCESS ? "Signup successful" : "Signup failed";
     SignUpResponse response(message, this, signupReq.username, result);
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 
-    return { std::string(buffer.begin(), buffer.end()), this, signupReq.username };
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        this,
+        signupReq.username
+    };
 }
