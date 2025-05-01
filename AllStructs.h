@@ -2,6 +2,10 @@
 #include <iostream>
 #include <string>
 #include <vector> 
+#include "Question.h"
+#include "LoggedUser.h"
+#include "LoginManager.h"
+#include "RoomManager.h"
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1
@@ -121,7 +125,6 @@ public:
 		buffer = inBuffer;
 	}
 };
-
 struct LogoutResponse
 {
 	unsigned int status;
@@ -165,4 +168,21 @@ struct CreateRoomRequest
 	unsigned int maxUsers;
 	unsigned int questionCount;
 	unsigned int answerTimeout;
+};
+// normal structs
+struct RoomData
+{
+	unsigned int id;
+	std::string name;
+	unsigned int maxplayers;
+	unsigned int NumOfQuestions;
+	unsigned int timePerQuestion;
+	unsigned int isActive;
+};
+struct GameData
+{
+	Question currentQuestion;
+	unsigned int correctAnswerCount;
+	unsigned int WrongAnswerCount;
+	unsigned int AverangeAnswerTime;
 };
