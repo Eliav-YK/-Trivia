@@ -287,7 +287,13 @@ int sqliteDataBase::getPlayersScore(std::string name)
 
 std::vector<LoggedUser> sqliteDataBase::getHighScores()
 {
-    const char* sql = "SELECT username FROM Statistics ORDER BY score DESC LIMIT 5;";
+    const char* sql = R"(
+        SELECT username 
+        FROM Statistics
+        ORDER BY (averageAnswerTime + correctAnswers) DESC
+        LIMIT 5;
+    )";
+
     sqlite3_stmt* stmt;
     std::vector<LoggedUser> topPlayers;
 
