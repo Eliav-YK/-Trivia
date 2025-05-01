@@ -1,12 +1,21 @@
+
 #pragma once
-#include <ctime>
-#include <vector>
-#include "AllStructs.h"
 #include "LoginManager.h"
-class IRequestHandler
+#include <string>
+#include "StatisticsManager.h"
+class LoginRequestHandler;
+class MenuRequestHandler;
+class RequestHandlerFactory
 {
 public:
 
-	virtual bool isRequestRelevant(RequestInfo& requestInfo) = 0;
-	virtual RequestResult handleRequest(RequestInfo& requestInfo) = 0;
+    RequestHandlerFactory();
+    LoginRequestHandler* createLoginRequestHandler();
+    MenuRequestHandler* createMenuRequestHandler(const std::string& username);
+    LoginManager& getLoginManager();
+
+private:
+    LoginManager m_loginManager;
+    RoomManager m_RoomManager;
+    StatisticsManager m_Stats;
 };
