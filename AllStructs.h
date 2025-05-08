@@ -2,15 +2,35 @@
 #include <iostream>
 #include <string>
 #include <vector> 
-#include <ctime>
+#include "Question.h"
+#include "LoggedUser.h"
+#include "LoginManager.h"
+#include "RoomManager.h"
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1
 #define RESPOND_LOGIN 51
 #define RESPOND_SIGNUP 50
 #define RESPOND_ERROR 55
+#define BIGGEST_MESSAGE 1098
+#define SUCCESS 0x00 
+#define FAILURE 0x01 
+#define REQUEST_LOGIN 114
+#define REQUEST_SIGNUP 115
+#define REQUEST_LOGOUT 116
+#define REQUEST_GET_ROOMS 117
+#define REQUEST_GET_PLAYERS_IN_ROOM 118
+#define REQUEST_JOIN_ROOM 119
+#define REQUEST_CREATE_ROOM 120
+#define REQUEST_HIGH_SCORE 121
+#define REQUEST_ERROR 122
+#define RESPOND_LOGOUT 60
+#define RESPOND_GET_ROOMS 61
+#define RESPOND_GET_PLAYERS_IN_ROOM 62
+#define RESPOND_JOIN_ROOM 63
+#define RESPOND_CREATE_ROOM 64
+#define RESPOND_HIGH_SCORE 65
 class IRequestHandler;
-using Byte = unsigned char; // cooler 
 struct RequestInfo
 {
 	unsigned int id;                     // קוד ההודעה (מה-byte הראשון)
@@ -20,7 +40,7 @@ struct RequestInfo
 
 struct RequestResult
 {
-	std::string  response;  
+	std::string  response;
 	IRequestHandler* requestHandler;
 	std::string username;
 };
@@ -105,4 +125,64 @@ public:
 		buffer = inBuffer;
 	}
 };
+struct LogoutResponse
+{
+	unsigned int status;
+};
 
+struct GetRoomsResponse
+{
+	std::vector<std::string> rooms;
+};
+
+struct GetPlayersInRoomResponse
+{
+	std::vector<std::string> players;
+};
+
+struct JoinRoomResponse
+{
+	unsigned int status;
+};
+
+struct CreateRoomResponse
+{
+	unsigned int status;
+};
+
+struct HighScoreResponse
+{
+	std::string highScores;
+	std::string statistics;
+};
+struct GetPlayersInRoomRequest {};
+
+struct JoinRoomRequest
+{
+	unsigned int roomId;
+};
+
+struct CreateRoomRequest
+{
+	std::string roomName;
+	unsigned int maxUsers;
+	unsigned int questionCount;
+	unsigned int answerTimeout;
+};
+// normal structs
+struct RoomData
+{
+	unsigned int id;
+	std::string name;
+	unsigned int maxplayers;
+	unsigned int NumOfQuestions;
+	unsigned int timePerQuestion;
+	unsigned int isActive;
+};
+struct GameData
+{
+	Question currentQuestion;
+	unsigned int correctAnswerCount;
+	unsigned int WrongAnswerCount;
+	unsigned int AverangeAnswerTime;
+};

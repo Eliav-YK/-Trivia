@@ -49,3 +49,31 @@ SignupRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const Requ
         j["email"].get<std::string>()
     );
 }
+
+GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersInRoomRequest(const std::vector<unsigned char>& buffer)
+{
+    GetPlayersInRoomRequest req;
+    // Assuming no additional data needed (empty struct)
+    return req;
+}
+
+JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const std::vector<unsigned char>& buffer)
+{
+    JoinRoomRequest req;
+    std::string jsonStr(buffer.begin(), buffer.end());
+    json j = json::parse(jsonStr);
+    req.roomId = j["roomId"];
+    return req;
+}
+
+CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(const std::vector<unsigned char>& buffer)
+{
+    CreateRoomRequest req;
+    std::string jsonStr(buffer.begin(), buffer.end());
+    json j = json::parse(jsonStr);
+    req.roomName = j["roomName"].get<std::string>();
+    req.maxUsers = j["maxUsers"];
+    req.questionCount = j["questionCount"];
+    req.answerTimeout = j["answerTimeout"];
+    return req;
+}

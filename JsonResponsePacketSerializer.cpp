@@ -54,3 +54,83 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(Error
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end()); // JSON
     return buffer;
 }
+
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const LogoutResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_LOGOUT); // Message code
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetRoomsResponse& response)
+{
+    json j;
+    j["Rooms"] = response.rooms;  // Assuming response.rooms is a std::vector<std::string>
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_GET_ROOMS);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetPlayersInRoomResponse& response)
+{
+    json j;
+    j["PlayersInRoom"] = response.players;  // Assuming response.players is a std::vector<std::string>
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_GET_PLAYERS_IN_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const JoinRoomResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_JOIN_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const CreateRoomResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_CREATE_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const HighScoreResponse& response)
+{
+    json j;
+    j["HighScores"] = response.highScores;
+    j["UserStatistics"] = response.statistics;
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_HIGH_SCORE);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
