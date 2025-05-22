@@ -1,0 +1,19 @@
+#pragma once
+
+#include <vector>
+#include "AllStructs.h"
+#include "json.hpp"
+
+class JsonResponsePacketSerializer
+{
+public:
+    static std::vector<unsigned char> serializeResponse(const LoginResponse& response);
+    static std::vector<unsigned char> serializeResponse(const SignUpResponse& response);
+    static std::vector<unsigned char> serializeResponse(ErrorResponse& response);
+    static std::vector<unsigned char> serializeResponse(const LogoutResponse& response);
+    static std::vector<unsigned char> serializeResponse(const GetRoomsResponse& response);
+    static std::vector<unsigned char> serializeResponse(const GetPlayersInRoomResponse& response);
+    static std::vector<unsigned char> serializeResponse(const JoinRoomResponse& response);
+    static std::vector<unsigned char> serializeResponse(const CreateRoomResponse& response);
+    static std::vector<unsigned char> serializeResponse(const HighScoreResponse& response);
+};
