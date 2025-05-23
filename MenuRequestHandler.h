@@ -9,13 +9,13 @@ class RequestHandlerFactory;
 class MenuRequestHandler : public IRequestHandler
 {
 public:
-    MenuRequestHandler(const std::string& username, RequestHandlerFactory* handlerFactory);
+    MenuRequestHandler(LoggedUser User, RequestHandlerFactory* handlerFactory);
 
     bool isRequestRelevant(RequestInfo& requestInfo) override;
     RequestResult handleRequest(RequestInfo& requestInfo) override;
 
 private:
-    std::string m_username;
+    LoggedUser m_username;
     RequestHandlerFactory* m_handlerFactory;
 
     RequestResult createRoom(RequestInfo& requestInfo);
