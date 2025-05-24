@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Client
 {
-    public static class ServerCodes
+    public static class ServerResponse
     {
         public const string LoginSuccess = "login: success";
         public const string LoginWrong = "login: err_user_doesnt_exist";
