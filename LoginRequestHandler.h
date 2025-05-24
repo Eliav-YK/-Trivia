@@ -6,16 +6,13 @@
 #include "JsonResponsePacketSerializer.h"
 #include "JsonRequestPacketDeserializer.h"
 #include "LoginManager.h"
-#include "RequestHandlerFactory.h"
+class RequestHandlerFactory;
 
-#define LOGIN_CODE 114
-#define SIGNUP_CODE 115
 
 class LoginRequestHandler : public IRequestHandler
 {
 public:
     LoginRequestHandler(RequestHandlerFactory& handlerFactory);
-
     bool isRequestRelevant(RequestInfo& requestInformation);
     RequestResult handleRequest(RequestInfo& requestInformation);
     RequestResult login(RequestInfo requestInformation);

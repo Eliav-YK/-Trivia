@@ -1,10 +1,7 @@
 #pragma once
 #include "IDataBase.h"
-#include "LoginManager.h"
-#include "AllStructs.h"
 #include <vector>
 #include <iostream>
-#include "LoggedUser.h"
 class LoginManager
 {
 private:

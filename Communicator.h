@@ -2,6 +2,7 @@
 #include "JsonRequestPacketDeserializer.h"
 #include "AllStructs.h"
 #include <iostream>
+#include "RequestHandlerFactory.h"
 #include "JsonResponsePacketSerializer.h"
 #include <WinSock2.h>
 #include <thread>
@@ -13,16 +14,12 @@ class Communicator
 {
 private:
 	std::map<SOCKET, IRequestHandler*> m_clients;
-	//RequestHandlerFactory m_handlerFactory;
-	JsonResponsePacketSerializer m_serializer;
-	JsonRequestPacketDeserializer m_deserializer;
+	RequestHandlerFactory m_handlerFactory;
 
 public:
 	void bindAndListen();
 	void handleRequests();
-	void startThreadForNewClient(const SOCKET& user);
-
 	Communicator();
-	std::thread startThreadForNewClient(const SOCKET& user);
+	void startThreadForNewClient(const SOCKET& user);
 
 };

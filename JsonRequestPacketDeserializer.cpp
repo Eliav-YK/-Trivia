@@ -12,16 +12,24 @@ unsigned int bytesToInt(const std::vector<unsigned char>& buffer, int startIndex
         buffer[startIndex + 3];
 }
 
-Request JsonRequestPacketDeserializer::deserializeRequest(const std::vector<unsigned char>& fullBuffer)
+Request JsonRequestPacketDeserializer::deserializeRequest(const std::vector<unsigned char>& buffer)
 {
-    unsigned int id = fullBuffer[0]; // קוד הודעה
-    unsigned int length = bytesToInt(fullBuffer, 1); // אורך הודעה
+    if (buffer.empty())
+    {
+        throw std::runtime_error("Empty buffer");
+    }
 
-    std::string jsonStr(fullBuffer.begin() + 5, fullBuffer.begin() + 5 + length); // JSON
-    time_t now = time(nullptr);
+    Request req;
 
-    return Request{ id, now, jsonStr };
+    req.id = buffer[0];
+
+    req.recivalTime = time(nullptr);
+
+    req.buffer = std::string(buffer.begin() + 1, buffer.end());
+
+    return req;
 }
+
 
 LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const Request& request)
 {

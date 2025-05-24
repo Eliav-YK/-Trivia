@@ -1,7 +1,7 @@
 #include "MenuRequestHandler.h"
-
-MenuRequestHandler::MenuRequestHandler(const std::string& username, RequestHandlerFactory* handlerFactory)
-    : m_username(username), m_handlerFactory(handlerFactory)
+#include "RequestHandlerFactory.h" 
+MenuRequestHandler::MenuRequestHandler(LoggedUser User, RequestHandlerFactory* handlerFactory)
+    : m_username(this->m_username.getUserName()), m_handlerFactory(handlerFactory)
 {}
 
 bool MenuRequestHandler::isRequestRelevant(RequestInfo& requestInfo)
@@ -24,7 +24,7 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_JOIN_ROOM: return joinRoom(requestInfo);
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
         case REQUEST_LOGOUT: return logout(requestInfo);
-        default: return { "", nullptr, m_username };
+        default: return { "", nullptr, this->m_username.getUserName() };
     }
 }
 
@@ -33,21 +33,21 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
     CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(requestInfo.buffer);
     CreateRoomResponse res = { SUCCESS };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, m_username };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
 RequestResult MenuRequestHandler::getRooms(RequestInfo& requestInfo)
 {
     GetRoomsResponse res = { { "room1", "room2" } };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, m_username };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
 RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
 {
     GetPlayersInRoomResponse res = { { "user1", "user2" } };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, m_username };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName()};
 }
 
 RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
@@ -55,19 +55,19 @@ RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
     JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(requestInfo.buffer);
     JoinRoomResponse res = { SUCCESS };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, m_username };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
 RequestResult MenuRequestHandler::getStatistics(RequestInfo& requestInfo)
 {
     HighScoreResponse res = { "100", "5/5 correct" };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, m_username };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
 RequestResult MenuRequestHandler::logout(RequestInfo& requestInfo)
 {
     LogoutResponse res = { SUCCESS };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), nullptr, m_username };
+    return { std::string(data.begin(), data.end()), nullptr, this->m_username.getUserName() };
 }

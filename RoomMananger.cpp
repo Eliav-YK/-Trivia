@@ -1,59 +1,104 @@
 #include "RoomManager.h"
-//std::map<Room, RoomData> m_rooms;
-void RoomManager::createRoom(LoggedUser User, RoomData Data)
+
+RoomManager::RoomManager() : m_rooms(std::map<int, Room>())
 {
-	std::vector<LoggedUser> users = { User };
-	Room gameRoom(Data, users);
-	this->m_rooms.insert({ gameRoom, Data });
 }
-void RoomManager::deleteRoom(int id)
+
+void RoomManager::createRoom(const LoggedUser& creator, RoomData* metadata)
 {
-	for (auto it = m_rooms.begin(); it != m_rooms.end(); ++it)
+	for (auto i = m_rooms.begin(); i != m_rooms.end(); i++)
 	{
-		if (it->second.id == id)
+		if ((*i).second.getRoomData().name == metadata->name)
 		{
-			m_rooms.erase(it);
+			throw std::exception("Room name occupied");
+		}
+	}
+
+	Room newRoom = Room(metadata);
+	newRoom.addUser(creator);
+
+	bool created = false;
+	int id = 0;
+
+	while (!created)
+	{
+		if (m_rooms[id].getRoomData().name == "null" && m_rooms[id].getRoomData().maxplayers == 0)
+		{
+			metadata->id = id;
+			m_rooms[id] = newRoom;
+			created = true;
+		}
+
+		else id++;
+	}
+}
+
+void RoomManager::deleteRoom(const std::string& roomName)
+{
+	int index = 0;
+	for (auto i = m_rooms.begin(); i != m_rooms.end(); i++)
+	{
+		if ((*i).second.getRoomData().name == roomName)
+		{
+			m_rooms.erase(i);
 			return;
 		}
+		index++;
 	}
-	throw std::runtime_error("Faillure in finding the wanted room");
 }
-unsigned int  RoomManager::getRoomState(int id)
 
+bool RoomManager::getRoomState(int id)
 {
-	for (auto it = m_rooms.begin(); it != m_rooms.end(); ++it)
+	try
 	{
-		if (it->second.id == id)
+		return m_rooms[id].getRoomData().isActive;
+	}
+
+	catch (const std::exception& exp)
+	{
+		exp.what();
+		return false;
+	}
+
+	return false;
+}
+
+std::vector<Room> RoomManager::getRooms()
+{
+	std::vector<Room> rooms = std::vector<Room>();
+
+	for (auto i = m_rooms.begin(); i != m_rooms.end(); i++)
+		rooms.push_back((*i).second);
+
+	return rooms;
+}
+
+Room& RoomManager::getRoomById(unsigned int id)
+{
+	Room& ret = m_rooms[id];
+	if (ret.getRoomData().name == "null" && ret.getRoomData().maxplayers == 0)
+	{
+		m_rooms.erase(id);
+		throw std::exception("Id out of range");
+	}
+
+	return ret;
+}
+
+
+
+void RoomManager::deleteUserFromRoom(const std::string& username)
+{
+	for (auto i = m_rooms.begin(); i != m_rooms.end(); i++)
+	{
+		std::vector<LoggedUser> users = (*i).second.getAllUsers();
+		for (auto j = users.begin(); j != users.end(); j++)
 		{
-			return it->second.isActive;
+			if ((*j).getUserName() == username)
+			{
+				(*i).second.removeUser(LoggedUser(username));
+				return;
+			}
 		}
 	}
-	throw std::runtime_error("Room does not exist");
-
 }
-std::vector<RoomData> RoomManager::GetRoomsData()
-{
-	std::vector<RoomData> RoomsData;
-	for (auto it = m_rooms.begin(); it != m_rooms.end(); ++it)
-	{
-		if (it->second.isActive == true)
-			RoomsData.push_back(it->second);
-	}
-	return RoomsData;
-	throw std::runtime_error("Room does not exist");
-}
-Room& RoomManager::getRoom(int id)
-{
-	for (auto it = m_rooms.begin(); it != m_rooms.end(); ++it)
-	{
-		if (it->second.id == id)
-		{
-			return const_cast<Room&>(it->first); // turn it into refrence!
-		}
-	}
-}
-RoomManager::RoomManager()
-{
-
-}
-//

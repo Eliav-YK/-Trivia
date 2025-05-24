@@ -8,16 +8,16 @@ LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& handlerFactory)
 
 bool LoginRequestHandler::isRequestRelevant(RequestInfo& requestInformation)
 {
-    return requestInformation.id == LOGIN_CODE || requestInformation.id == SIGNUP_CODE;
+    return requestInformation.id == REQUEST_LOGIN || requestInformation.id == REQUEST_SIGNUP;
 }
 
 RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation)
 {
     switch (requestInformation.id)
     {
-    case LOGIN_CODE:
+    case REQUEST_LOGIN:
         return login(requestInformation);
-    case SIGNUP_CODE:
+    case REQUEST_SIGNUP:
         return signinUp(requestInformation);
     default:
         return { "", nullptr, "" };

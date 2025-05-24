@@ -3,9 +3,6 @@
 #include <string>
 #include <vector> 
 #include "Question.h"
-#include "LoggedUser.h"
-#include "LoginManager.h"
-#include "RoomManager.h"
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1

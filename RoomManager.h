@@ -1,18 +1,21 @@
 #pragma once
-#include <iostream>
-#include <map>
-#include <vector>
-#include "Room.h"
 #include "AllStructs.h"
+#include "LoggedUser.h"
+#include "Room.h"
+#include <map>
+
 class RoomManager
 {
 private:
-	std::map<Room, RoomData> m_rooms;
+	std::map<int, Room> m_rooms;
+
 public:
+	void createRoom(const LoggedUser& creator, RoomData* metadata);
+	void deleteRoom(const std::string& roomName);
+	bool getRoomState(int id);
+	std::vector<Room> getRooms();
+
+	Room& getRoomById(unsigned int id);
+	void deleteUserFromRoom(const std::string& username);
 	RoomManager();
-	void createRoom(LoggedUser User, RoomData Data);
-	void deleteRoom(int id);
-	unsigned int  getRoomState(int id);
-	std::vector<RoomData> GetRoomsData();
-	Room& getRoom(int id);
 };

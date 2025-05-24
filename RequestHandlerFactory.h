@@ -1,9 +1,11 @@
 
 #pragma once
+#include "RoomManager.h"
+#include "AllStructs.h"
 #include "LoginManager.h"
 #include <string>
+#include "LoginRequestHandler.h"
 #include "StatisticsManager.h"
-class LoginRequestHandler;
 class MenuRequestHandler;
 class RequestHandlerFactory
 {

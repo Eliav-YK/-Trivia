@@ -1,18 +1,20 @@
 #pragma once
 #include <iostream>
-#include <map>
-#include "AllStructs.h"
-#include "LoggedUser.h"
 #include <vector>
-using std::vector;
-using std::string;
+#include <map>
+
 class Question
 {
 private:
-	string m_question;
-	vector<string> m_possibleAnswers;
-private:
-	string getCorrectAnswer();
-	string getPossibleAnwsers();
-	string getCorrectAnswer();
+	std::string m_question;
+	std::vector<std::string> m_possibleAnswers;
+	unsigned int m_correctAnsId;
+
+public:
+	std::string getQuestion() const;
+	std::map<unsigned int, std::string> getAnswers() const;
+	std::string getCorrectAnswer() const;
+	unsigned int getCorrectAnsId() const;
+
+	Question(const std::string& question, const std::vector<std::string>& possibleAnswers, unsigned int correctAnsId);
 };
