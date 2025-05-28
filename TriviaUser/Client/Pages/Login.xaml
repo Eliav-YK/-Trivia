@@ -1,0 +1,75 @@
+﻿<Window x:Class="Client.Login"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Client"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800"
+        Background="#FFFAF3E0" FontFamily="Segoe UI" FontSize="14">
+
+    <Grid Margin="20,-5,20,45">
+        <!-- Define Rows -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Welcome Label -->
+            <RowDefinition Height="200"/>
+            <!-- Rectangle background -->
+            <RowDefinition Height="Auto"/>
+            <!-- Username label and box -->
+            <RowDefinition Height="Auto"/>
+            <!-- Password label and box -->
+            <RowDefinition Height="Auto"/>
+            <!-- Buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- Define Columns -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*"/>
+            <!-- Left spacer -->
+            <ColumnDefinition Width="3*"/>
+            <!-- Form content -->
+            <ColumnDefinition Width="2*"/>
+            <!-- Right spacer -->
+        </Grid.ColumnDefinitions>
+
+        <!-- Welcome Label -->
+        <Label x:Name="Welcome" Content="Welcome to Trivia"
+               Grid.Row="0" Grid.Column="1"
+               FontFamily="Poppins" FontWeight="SemiBold" FontStyle="Normal"
+               FontSize="28" Foreground="#FF3B82F6"
+               HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+
+        <!-- Username label -->
+        <TextBlock Text="User name :" FontSize="16" FontFamily="Segoe UI Semibold" Foreground="#FF1E293B"
+                   Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Margin="10,23,0,147" Width="88"/>
+
+        <!-- Username TextBox -->
+        <TextBox local:CornerRadiusSetter.CornerRadius="7" Name="username"
+                 Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Width="202" Height="30"
+                 Background="#FFDBEAFE" BorderBrush="#FF3B82F6" FontStyle="Normal" FontFamily="Segoe UI"
+                 FontWeight="Bold" Margin="0,23,207,147" TextChanged="TextBox_TextChanged" Grid.ColumnSpan="2"/>
+
+        <!-- Password label -->
+        <TextBlock Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Margin="10,71,0,102" Width="88"
+                   Foreground="#FF1E293B" FontFamily="Segoe UI Semibold" FontSize="16" Height="27">
+            <Run Text="Password  "/><Run Text=" :"/>
+        </TextBlock>
+
+        <!-- Password TextBox -->
+        <TextBox local:CornerRadiusSetter.CornerRadius="7" Name="password"
+                 Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Width="202" Height="30"
+                 Background="#FFDBEAFE" BorderBrush="#FF3B82F6" FontFamily="Segoe UI" FontStyle="Normal"
+                 FontWeight="Bold" Margin="0,70,207,100" TextChanged="TextBox_TextChanged_1" Grid.ColumnSpan="2"/>
+
+        <!-- Buttons panel -->
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0" >
+            <Button local:CornerRadiusSetter.CornerRadius="7" Content="Login" Width="112" Height="44"
+                    Background="#FF3B82F6" Foreground="White" FontWeight="SemiBold" Click="Button_Click"/>
+            <Button local:CornerRadiusSetter.CornerRadius="7" Content="Signup" Width="88" Height="44"
+                    Background="Transparent" BorderBrush="#FF3B82F6" Foreground="#FF3B82F6" FontWeight="SemiBold" Click="Button_Click_1"/>
+        </StackPanel>
+
+    </Grid>
+</Window>
