@@ -1,25 +1,32 @@
 #pragma once
-#include "JsonRequestPacketDeserializer.h"
+#include "IRequestHandler.h"
 #include "AllStructs.h"
-#include <iostream>
 #include "RequestHandlerFactory.h"
+#include <iostream>
+#include <WS2tcpip.h>
+#include <algorithm>
+#include "JsonRequestPacketDeserializer.h"
 #include "JsonResponsePacketSerializer.h"
-#include <WinSock2.h>
+#include <map>
 #include <thread>
-#include <mutex>
 #pragma comment (lib, "ws2_32.lib")
-#define PORT 5050
+
 #define WINVERSION MAKEWORD(2, 2);
+#define PORT 5050
+
 class Communicator
 {
 private:
 	std::map<SOCKET, IRequestHandler*> m_clients;
 	RequestHandlerFactory m_handlerFactory;
+	JsonResponsePacketSerializer m_serializer;
+	JsonRequestPacketDeserializer m_deserializer;
 
 public:
 	void bindAndListen();
 	void handleRequests();
-	Communicator();
 	void startThreadForNewClient(const SOCKET& user);
+	Communicator();
+	void handleMessage(SOCKET user, const std::string& message);
 
 };
