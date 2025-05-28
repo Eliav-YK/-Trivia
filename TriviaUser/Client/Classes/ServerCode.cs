@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Client
 {
-    public static class ServerResponse
+    public static class ServerCodes
     {
         public const string LoginSuccess = "login: success";
         public const string LoginWrong = "login: err_user_doesnt_exist";
@@ -28,13 +28,11 @@ namespace Client
         public const string CreateRoomMissingParameter = "create_room: err_missing_parameters";
         public const string CreateRoomSuccess = "create_room: success";
         public const string CreateRoomNameOccupied = "create_room: err_room_name_occupied";
-        #region GetPlayerInRoom
+
         public const string GetPlayerInRoomMissingParameter = "get_players_in_room: err_missing_parameters";
         public const string GetPlayerInRoomOutofRange = "get_players_in_room: err_out_of_range";
         public const string GetPlayerInRoomSuccess = "get_players_in_room: success";
-        #endregion
-        #region LeaveRoom
+
         public const string LeaveRoom = "leave_room: success";
-        #endregion
     }
 }
