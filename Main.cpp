@@ -5,7 +5,8 @@
 
 int main()
 {
-	Server server = Server();
+	sqliteDataBase* db = new sqliteDataBase();
+	Server server = Server(db);
 
 	server.start();
 

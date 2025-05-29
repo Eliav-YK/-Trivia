@@ -5,7 +5,14 @@
 #include <list>
 #include <vector>
 
-
+sqliteDataBase::sqliteDataBase()
+{
+    open();
+}
+sqliteDataBase::~sqliteDataBase()
+{
+    close();
+}
 bool sqliteDataBase::open()
 {
     int exit = sqlite3_open("TriviaDB.sqlite", &db);
@@ -129,7 +136,7 @@ int sqliteDataBase::doesPasswordMatch(std::string& password, std::string& userna
         throw std::runtime_error("Failed to bind username: " + std::string(sqlite3_errmsg(db)));
     }
 
-    int result = 0;
+    int result = FAILURE;
 
     if (sqlite3_step(stmt) == SQLITE_ROW)
     {

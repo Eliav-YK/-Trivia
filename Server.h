@@ -4,7 +4,7 @@
 
 class Server {
 public:
-    Server();
+    Server(sqliteDataBase* db);
     ~Server();
 
     void start();

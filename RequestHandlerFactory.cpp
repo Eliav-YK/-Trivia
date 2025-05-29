@@ -2,11 +2,16 @@
 #include "LoginRequestHandler.h"
 #include "MenuRequestHandler.h"
 
-RequestHandlerFactory::RequestHandlerFactory() {}
-
+RequestHandlerFactory::RequestHandlerFactory(sqliteDataBase* db)
+    : m_database(db),
+    m_loginManager(db),    
+    m_RoomManager(),
+    m_Stats()
+{
+}
 LoginRequestHandler* RequestHandlerFactory::createLoginRequestHandler()
 {
-    return new LoginRequestHandler(*this); 
+    return new LoginRequestHandler(&m_loginManager, this);
 }
 
 

@@ -1,8 +1,8 @@
 #include "LoginManager.h"
 
-LoginManager::LoginManager()
+LoginManager::LoginManager(IDataBase* db)
 {
-    m_DataBase = nullptr; 
+    m_DataBase = db;  
 }
 
 int LoginManager::SiginUp(std::string& name, std::string& passcode, std::string& mail)

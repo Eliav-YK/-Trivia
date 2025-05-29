@@ -1,10 +1,11 @@
 ﻿#include "LoginRequestHandler.h"
 #include "RequestHandlerFactory.h"
 
-LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& handlerFactory)
-    : m_handlerFactory(handlerFactory)
+LoginRequestHandler::LoginRequestHandler(LoginManager* loginManager, RequestHandlerFactory* handlerFactory)
+    : m_loginManager(loginManager), m_handlerFactory(*handlerFactory)
 {
 }
+
 
 bool LoginRequestHandler::isRequestRelevant(RequestInfo& requestInformation)
 {

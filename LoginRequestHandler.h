@@ -12,12 +12,13 @@ class RequestHandlerFactory;
 class LoginRequestHandler : public IRequestHandler
 {
 public:
-    LoginRequestHandler(RequestHandlerFactory& handlerFactory);
+    LoginRequestHandler(LoginManager* loginManager, RequestHandlerFactory* handlerFactory);
     bool isRequestRelevant(RequestInfo& requestInformation);
     RequestResult handleRequest(RequestInfo& requestInformation);
     RequestResult login(RequestInfo requestInformation);
     RequestResult signinUp(RequestInfo requestInformation);
 
 private:
+    LoginManager* m_loginManager;
     RequestHandlerFactory& m_handlerFactory;
 };

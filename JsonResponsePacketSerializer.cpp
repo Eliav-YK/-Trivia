@@ -29,8 +29,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const SignUpResponse& response)
 {
     json j;
+    j["response"] = response.response; // שדה של מחרוזת כמו "login: success"
     std::string jsonStr = j.dump();
-
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_SIGNUP); // Message code
     appendIntToBuffer(buffer, static_cast<unsigned int>(1 + 1 + jsonStr.size())); // status + success + json
@@ -43,7 +43,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(ErrorResponse& response)
 {
     json j;
-    j["message"] = response.message;
+    j["response"] = response.response; // שדה של מחרוזת כמו "signup: success"
     std::string jsonStr = j.dump();
 
     std::vector<unsigned char> buffer;

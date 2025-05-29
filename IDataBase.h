@@ -8,8 +8,8 @@
 #include "Question.h"
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
-#define SUCSSES 1
-#define FAILLURE 0
+#define SUCSSES 0
+#define FAILLURE 1
 class IDataBase
 {
 public:
@@ -26,7 +26,8 @@ protected:
 class sqliteDataBase : public IDataBase
 {
 public:
-
+	sqliteDataBase();
+	~sqliteDataBase();
 	virtual bool open()override;
 	virtual bool close()override;
 	virtual int doesUserExists(std::string& username)override;
