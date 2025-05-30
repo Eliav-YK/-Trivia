@@ -18,6 +18,7 @@ public:
     RequestResult login(RequestInfo requestInformation);
     RequestResult signinUp(RequestInfo requestInformation);
 
+    RequestResult signout(RequestInfo requestInfo);
 
 private:
     LoginManager* m_loginManager;
