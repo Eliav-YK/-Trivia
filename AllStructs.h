@@ -21,12 +21,13 @@
 #define REQUEST_CREATE_ROOM 120
 #define REQUEST_HIGH_SCORE 121
 #define REQUEST_ERROR 122
+#define REQUEST_HIGH_SCORES 155
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
 #define RESPOND_GET_PLAYERS_IN_ROOM 62
 #define RESPOND_JOIN_ROOM 63
 #define RESPOND_CREATE_ROOM 64
-#define RESPOND_HIGH_SCORE 65
+#define RESPOND_HIGH_SCORES 65
 #define RESPOND_SIGNOUT 222
 class IRequestHandler;
 struct RequestInfo
@@ -189,4 +190,8 @@ struct GameData
 	unsigned int correctAnswerCount;
 	unsigned int WrongAnswerCount;
 	unsigned int AverangeAnswerTime;
+};
+struct HighScoresListResponse
+{
+	std::vector<std::string> highScores;
 };
