@@ -20,6 +20,8 @@ RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation
         return login(requestInformation);
     case REQUEST_SIGNUP:
         return signinUp(requestInformation);
+    case REQUEST_LOGOUT:
+        return signout(requestInformation); 
     default:
         return { "", nullptr, "" };
     }
@@ -37,7 +39,7 @@ RequestResult LoginRequestHandler::login(RequestInfo requestInfo)
 
     if (result == SUCCESS)
     {
-        LoginResponse response("Login successful", nextHandler, loginReq.username, RESPOND_LOGIN);
+        LoginResponse response("login: success", nextHandler, loginReq.username, RESPOND_LOGIN);
         buffer = JsonResponsePacketSerializer::serializeResponse(response);
     }
     else
@@ -60,7 +62,7 @@ RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
 
     int result = m_handlerFactory.getLoginManager().SiginUp(signupReq.username, signupReq.password, signupReq.email);
 
-    std::string message = result == SUCCESS ? "Signup successful" : "Signup failed";
+    std::string message = result == SUCCESS ? "signup success" : "signup failed";
     SignUpResponse response(message, this, signupReq.username, result);
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 
@@ -68,5 +70,24 @@ RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
         std::string(buffer.begin(), buffer.end()),
         this,
         signupReq.username
+    };
+}
+
+RequestResult LoginRequestHandler::signout(RequestInfo requestInfo)
+{
+    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
+    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
+
+    int result = m_handlerFactory.getLoginManager().logout(req.username);
+
+    Response response;
+    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        nullptr,
+        req.username
     };
 }

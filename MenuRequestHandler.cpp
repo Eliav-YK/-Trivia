@@ -23,7 +23,6 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_GET_PLAYERS_IN_ROOM: return getPlayersInRoom(requestInfo);
         case REQUEST_JOIN_ROOM: return joinRoom(requestInfo);
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
-        case REQUEST_LOGOUT: return logout(requestInfo);
         default: return { "", nullptr, this->m_username.getUserName() };
     }
 }
@@ -63,11 +62,4 @@ RequestResult MenuRequestHandler::getStatistics(RequestInfo& requestInfo)
     HighScoreResponse res = { "100", "5/5 correct" };
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
     return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
-}
-
-RequestResult MenuRequestHandler::logout(RequestInfo& requestInfo)
-{
-    LogoutResponse res = { SUCCESS };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), nullptr, this->m_username.getUserName() };
 }

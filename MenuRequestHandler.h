@@ -23,5 +23,4 @@ private:
     RequestResult getPlayersInRoom(RequestInfo& requestInfo);
     RequestResult joinRoom(RequestInfo& requestInfo);
     RequestResult getStatistics(RequestInfo& requestInfo);
-    RequestResult logout(RequestInfo& requestInfo);
 };

@@ -85,3 +85,10 @@ CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(co
     req.answerTimeout = j["answerTimeout"];
     return req;
 }
+SignoutRequest JsonRequestPacketDeserializer::deserializeSignoutRequest(const Request& req)
+{
+    json j = json::parse(req.buffer);
+    SignoutRequest r;
+    r.username = j["username"].get<std::string>(); 
+    return r;
+}

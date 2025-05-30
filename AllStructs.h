@@ -14,7 +14,7 @@
 #define FAILURE 0x01 
 #define REQUEST_LOGIN 114
 #define REQUEST_SIGNUP 115
-#define REQUEST_LOGOUT 116
+#define REQUEST_LOGOUT 122
 #define REQUEST_GET_ROOMS 117
 #define REQUEST_GET_PLAYERS_IN_ROOM 118
 #define REQUEST_JOIN_ROOM 119
@@ -27,6 +27,7 @@
 #define RESPOND_JOIN_ROOM 63
 #define RESPOND_CREATE_ROOM 64
 #define RESPOND_HIGH_SCORE 65
+#define RESPOND_SIGNOUT 222
 class IRequestHandler;
 struct RequestInfo
 {
@@ -83,8 +84,15 @@ public:
 		username = inUsername;
 	}
 };
+struct SignoutRequest : public RequestResult
+{
+	std::string username;
+};
 
-
+struct Response
+{
+	std::string response;
+};
 
 // requests over here for the Reciving information 
 struct Request
@@ -136,7 +144,6 @@ struct GetPlayersInRoomResponse
 {
 	std::vector<std::string> players;
 };
-
 struct JoinRoomResponse
 {
 	unsigned int status;

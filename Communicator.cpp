@@ -169,7 +169,7 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
         reqInfo.buffer = std::vector<unsigned char>(message.begin(), message.end());
 
         RequestResult result = handler->handleRequest(reqInfo);
-
+        std::cout<<result.response<<std::endl; 
         send(user, result.response.c_str(), result.response.size(), 0);
 
         if (result.requestHandler != nullptr)

@@ -15,8 +15,8 @@ void appendIntToBuffer(std::vector<unsigned char>& buffer, unsigned int value)
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const LoginResponse& response)
 {
     json j;
+    j["response"] = response.response;
     std::string jsonStr = j.dump();
-
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_LOGIN); // Message code
     appendIntToBuffer(buffer, static_cast<unsigned int>(1 + 1 + jsonStr.size())); // status + success + json
@@ -29,7 +29,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const SignUpResponse& response)
 {
     json j;
-    j["response"] = response.response; // שדה של מחרוזת כמו "login: success"
+    j["response"] = response.response;
     std::string jsonStr = j.dump();
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_SIGNUP); // Message code
@@ -56,15 +56,18 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(Error
 }
 
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const LogoutResponse& response)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const Response& response)
 {
     json j;
-    j["status"] = response.status;
-    std::string jsonStr = j.dump();
+    j["response"] = response.response;
 
+    std::string jsonStr = j.dump();
     std::vector<unsigned char> buffer;
-    buffer.push_back(RESPOND_LOGOUT); // Message code
-    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+
+    buffer.push_back(RESPOND_SIGNOUT);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(1 + 1 + jsonStr.size()));
+    buffer.push_back(1);
+    buffer.push_back(1);
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
     return buffer;
 }
