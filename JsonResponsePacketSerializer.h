@@ -16,4 +16,5 @@ public:
     static std::vector<unsigned char> serializeResponse(const JoinRoomResponse& response);
     static std::vector<unsigned char> serializeResponse(const CreateRoomResponse& response);
     static std::vector<unsigned char> serializeResponse(const HighScoreResponse& response);
+    static std::vector<unsigned char> serializeResponse(const HighScoresListResponse& response);
 };
