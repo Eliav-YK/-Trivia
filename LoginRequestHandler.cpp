@@ -1,4 +1,4 @@
-﻿#include "LoginRequestHandler.h"
+#include "LoginRequestHandler.h"
 #include "RequestHandlerFactory.h"
 
 LoginRequestHandler::LoginRequestHandler(LoginManager* loginManager, RequestHandlerFactory* handlerFactory)
@@ -20,6 +20,8 @@ RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation
         return login(requestInformation);
     case REQUEST_SIGNUP:
         return signinUp(requestInformation);
+    case REQUEST_LOGOUT:
+        return signout(requestInformation); 
     default:
         return { "", nullptr, "" };
     }
@@ -69,5 +71,24 @@ RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
         std::string(buffer.begin(), buffer.end()),
         nextHandler,
         signupReq.username
+    };
+}
+
+RequestResult LoginRequestHandler::signout(RequestInfo requestInfo)
+{
+    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
+    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
+
+    int result = m_handlerFactory.getLoginManager().logout(req.username);
+
+    Response response;
+    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        nullptr,
+        req.username
     };
 }
