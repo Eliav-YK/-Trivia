@@ -16,8 +16,9 @@ int LoginManager::SiginUp(std::string& name, std::string& passcode, std::string&
         {
             return FAILLURE; 
         }
-
+        m_loggedUsers.push_back(LoggedUser(name));
         return m_DataBase->addNewUser(name, mail, passcode);
+        
     }
     catch (const std::exception& e)
     {

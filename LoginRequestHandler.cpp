@@ -62,7 +62,7 @@ RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
 
     int result = m_handlerFactory.getLoginManager().SiginUp(signupReq.username, signupReq.password, signupReq.email);
 
-    std::string message = result == SUCCESS ? "signup success" : "signup failed";
+    std::string message = result == SUCCESS ? "signup: success" : "signup: failed";
     SignUpResponse response(message, this, signupReq.username, result);
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 
