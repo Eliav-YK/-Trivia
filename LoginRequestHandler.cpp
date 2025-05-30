@@ -20,8 +20,6 @@ RequestResult LoginRequestHandler::handleRequest(RequestInfo& requestInformation
         return login(requestInformation);
     case REQUEST_SIGNUP:
         return signinUp(requestInformation);
-    case REQUEST_LOGOUT:
-        return signout(requestInformation); 
     default:
         return { "", nullptr, "" };
     }
@@ -34,7 +32,7 @@ RequestResult LoginRequestHandler::login(RequestInfo requestInfo)
 
     int result = m_handlerFactory.getLoginManager().login(loginReq.username, loginReq.password);
 
-    IRequestHandler* nextHandler = this;
+    IRequestHandler* nextHandler = (IRequestHandler*)m_handlerFactory.createMenuRequestHandler(loginReq.username);
     std::vector<unsigned char> buffer;
 
     if (result == SUCCESS)
@@ -46,6 +44,7 @@ RequestResult LoginRequestHandler::login(RequestInfo requestInfo)
     {
         LoginResponse response("Login failed", this, loginReq.username, FAILURE);
         buffer = JsonResponsePacketSerializer::serializeResponse(response);
+        nextHandler = this;
     }
 
     return {
@@ -61,33 +60,14 @@ RequestResult LoginRequestHandler::signinUp(RequestInfo requestInfo)
     SignupRequest signupReq = JsonRequestPacketDeserializer::deserializeSignupRequest(baseRequest);
 
     int result = m_handlerFactory.getLoginManager().SiginUp(signupReq.username, signupReq.password, signupReq.email);
-
+    IRequestHandler* nextHandler = (IRequestHandler*)m_handlerFactory.createMenuRequestHandler(signupReq.username);
     std::string message = result == SUCCESS ? "signup: success" : "signup: failed";
-    SignUpResponse response(message, this, signupReq.username, result);
+    SignUpResponse response(message, nextHandler, signupReq.username, result);
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 
     return {
         std::string(buffer.begin(), buffer.end()),
-        this,
+        nextHandler,
         signupReq.username
-    };
-}
-
-RequestResult LoginRequestHandler::signout(RequestInfo requestInfo)
-{
-    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
-    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
-
-    int result = m_handlerFactory.getLoginManager().logout(req.username);
-
-    Response response;
-    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
-
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
-
-    return {
-        std::string(buffer.begin(), buffer.end()),
-        nullptr,
-        req.username
     };
 }
