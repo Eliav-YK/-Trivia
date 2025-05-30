@@ -169,7 +169,7 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
         reqInfo.buffer = std::vector<unsigned char>(message.begin(), message.end());
 
         RequestResult result = handler->handleRequest(reqInfo);
-        std::cout<<result.response<<std::endl; 
+        std::cout << result.response << std::endl;
         send(user, result.response.c_str(), result.response.size(), 0);
 
         if (result.requestHandler != nullptr)
@@ -195,6 +195,7 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
         { "get_players_in_room", REQUEST_GET_PLAYERS_IN_ROOM },
         { "join_room", REQUEST_JOIN_ROOM },
         { "create_room", REQUEST_CREATE_ROOM },
+        {"get_highscores", REQUEST_HIGH_SCORES},
         {"get_user_stats", REQUEST_HIGH_SCORE},
     };
 
