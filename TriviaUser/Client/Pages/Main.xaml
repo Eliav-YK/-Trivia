@@ -45,7 +45,7 @@
     <Grid>
         <!-- Background Image -->
         <Grid.Background>
-            <ImageBrush  Stretch="UniformToFill" />
+            <ImageBrush ImageSource="background.png" Stretch="UniformToFill"/>
         </Grid.Background>
 
         <!-- Semi-transparent right panel -->
