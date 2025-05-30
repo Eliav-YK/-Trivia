@@ -1,4 +1,4 @@
-﻿#include "Communicator.h"
+#include "Communicator.h"
 #include "IRequestHandler.h"
 #include "LoginRequestHandler.h"
 #include <iostream>
@@ -195,7 +195,7 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
         { "get_players_in_room", REQUEST_GET_PLAYERS_IN_ROOM },
         { "join_room", REQUEST_JOIN_ROOM },
         { "create_room", REQUEST_CREATE_ROOM },
-        { "high_score", REQUEST_HIGH_SCORE }
+        {"get_user_stats", REQUEST_HIGH_SCORE},
     };
 
     auto it = typeToId.find(type);
