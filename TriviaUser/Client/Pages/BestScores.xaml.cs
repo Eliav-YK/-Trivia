@@ -1,4 +1,5 @@
-﻿using System;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -45,31 +46,33 @@ namespace Client
 
         private string parse(string highScores)
         {
-            const int bracketMinCount = 2;
-            string ret = "";
-            int bracketCount = 0;
-            int firstIndexToRemove = 0;
+            // Remove first 2 characters (e.g. "A◄")
+            if (highScores.Length > 2)
+                highScores = highScores.Substring(2);
 
-            while (highScores[firstIndexToRemove] != '\0')
+            try
             {
-                firstIndexToRemove++;
-            }
+                JObject obj = JObject.Parse(highScores);
+                JArray scoresArray = (JArray)obj["HighScores"];
 
-            highScores = highScores.Remove(firstIndexToRemove);
-
-            for (int i = 0; i < highScores.Length; i++)
-            {
-                if (highScores[i].Equals('{')) bracketCount++;
-                else if (highScores[i].Equals('}')) bracketCount--;
-
-                if (bracketCount >= bracketMinCount && !highScores[i].Equals('"') && ((highScores[i - 1].Equals(':') && highScores[i].Equals(' ')) || !highScores[i].Equals(' ')) && !highScores[i].Equals('{'))
+                if (scoresArray == null || scoresArray.Count == 0)
                 {
-                    if (!highScores[i].Equals(',')) ret += highScores[i];
-                    else ret += '\n';
+                    return "No best players";
                 }
-            }
 
-            return ret;
+                // Join all scores into a multiline string
+                StringBuilder sb = new StringBuilder();
+                foreach (var score in scoresArray)
+                {
+                    sb.AppendLine(score.ToString());
+                }
+
+                return sb.ToString().TrimEnd();
+            }
+            catch (Exception e)
+            {
+                return "There are no players dear!";
+            }
         }
 
         private void Back_Click(object sender, RoutedEventArgs e)
