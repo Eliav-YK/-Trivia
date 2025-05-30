@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -35,41 +35,41 @@ namespace Client
                 type = "get_user_stats"
             };
 
-            string stats = currentClient.GetCommunicator().GetUserStats(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+            string stats = currentClient.GetCommunicator().GetUserStats(
+                Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest));
 
-            Stats.Content = parse(stats);
+            Console.WriteLine("RAW STATS:\n" + stats);
+
+            if (!stats.TrimStart().StartsWith("{"))
+            {
+                stats = "{\"" + stats;
+            }
+
+            Stats.Text = ParseJsonStats(stats);
         }
 
-        private string parse(string stats)
+
+        private string ParseJsonStats(string json)
         {
-            const int bracketMinCount = 2;
-            string ret = "";
-            int bracketCount = 0;
-            int firstIndexToRemove = 0;
-
-            while (stats[firstIndexToRemove] != '\0')
+            try
             {
-                firstIndexToRemove++;
-            }
+                var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+                StringBuilder sb = new StringBuilder();
 
-            for(int i = 0; i < stats.Length; i++)
-            {
-                if (stats[i].Equals('{')) bracketCount++;
-                else if (stats[i].Equals('}')) bracketCount--;
-
-                if(bracketCount >= bracketMinCount && !stats[i].Equals('"') && !stats[i].Equals('{') && ((stats[i - 1].Equals(':') && stats[i].Equals(' ')) || !stats[i].Equals(' ')))
+                foreach (var kvp in dict)
                 {
-                    if (stats[i].Equals(',')) ret += '\n';
-                    else ret += stats[i];
+                    sb.AppendLine($"{kvp.Key}: {kvp.Value}");
                 }
-            }
 
-            return ret;
+                return sb.ToString();
+            }
+            catch (Exception ex)
+            {
+                return "Error parsing stats: " + ex.Message;
+            }
         }
+
+
 
         private void Back_Click(object sender, RoutedEventArgs e)
         {
