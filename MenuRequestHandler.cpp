@@ -23,7 +23,7 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_GET_PLAYERS_IN_ROOM: return getPlayersInRoom(requestInfo);
         case REQUEST_JOIN_ROOM: return joinRoom(requestInfo);
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
-		case REQUEST_LOGOUT: return signout(requestInfo); 
+        case REQUEST_HIGH_SCORES: return getTopPlayers(requestInfo);
         default: return { "", nullptr, this->m_username.getUserName() };
     }
 }
@@ -60,25 +60,49 @@ RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
 
 RequestResult MenuRequestHandler::getStatistics(RequestInfo& requestInfo)
 {
-    HighScoreResponse res = { "100", "5/5 correct" };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+    try
+    {
+        std::vector<std::string> stats = m_Stats.getUserStatstics(this->m_username.getUserName());
+
+        std::string highScoreValue;
+        std::string statistics;
+
+        for (const auto& stat : stats)
+        {
+            if (stat.find("Accuracy:") != std::string::npos)
+            {
+                highScoreValue = stat.substr(stat.find(":") + 2); 
+            }
+            else
+            {
+                statistics += stat + "\n";
+            }
+        }
+
+        if (!statistics.empty())
+            statistics.pop_back(); 
+
+        HighScoreResponse res = { highScoreValue, statistics };
+
+        std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
+
+        return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+    }
+    catch (const std::exception& e)
+    {
+        std::string errorResponse = R"({"error":"Failed to get user statistics"})";
+        return { errorResponse, this, this->m_username.getUserName() };
+    }
 }
-RequestResult MenuRequestHandler::signout(RequestInfo requestInfo)
+
+
+RequestResult MenuRequestHandler::getTopPlayers(RequestInfo& requestInfo)
 {
-    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
-    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
+    std::vector<std::string> usernames = this->m_Stats.getHighScores();
 
-    int result = (*m_handlerFactory).getLoginManager().logout(req.username); 
+    HighScoresListResponse res{ usernames };
 
-    Response response;
-    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
+    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
 
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
-
-    return {
-        std::string(buffer.begin(), buffer.end()),
-        nullptr,
-        req.username
-    };
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
