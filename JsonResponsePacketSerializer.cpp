@@ -43,7 +43,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(ErrorResponse& response)
 {
     json j;
-    j["response"] = response.response; // ùãä ùì îçøåæú ëîå "signup: success"
+    j["response"] = response.response; // ×©×“×” ×©×œ ×ž×—×¨×•×–×ª ×›×ž×• "signup: success"
     std::string jsonStr = j.dump();
 
     std::vector<unsigned char> buffer;
@@ -132,8 +132,25 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
     std::string jsonStr = j.dump();
 
     std::vector<unsigned char> buffer;
-    buffer.push_back(RESPOND_HIGH_SCORE);
+    buffer.push_back(RESPOND_HIGH_SCORES);
     appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const HighScoresListResponse& response)
+{
+    nlohmann::json j;
+    j["HighScores"] = response.highScores;
+
+    std::string jsonStr = j.dump();
+
+    std::vector<unsigned char> buffer;
+
+    buffer.push_back(RESPOND_HIGH_SCORES);
+
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+
     return buffer;
 }
