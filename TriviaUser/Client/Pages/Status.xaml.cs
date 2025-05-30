@@ -45,7 +45,7 @@ namespace Client
                 stats = "{\"" + stats;
             }
 
-            Stats.Text = ParseJsonStats(stats);
+            Stats.Content = ParseJsonStats(stats);
         }
 
 

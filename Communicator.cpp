@@ -1,4 +1,4 @@
-﻿#include "Communicator.h"
+#include "Communicator.h"
 #include "IRequestHandler.h"
 #include "LoginRequestHandler.h"
 #include <iostream>

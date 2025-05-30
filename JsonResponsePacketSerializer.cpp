@@ -43,7 +43,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(ErrorResponse& response)
 {
     json j;
-    j["response"] = response.response; // ωγδ ωμ ξηψεζϊ λξε "signup: success"
+    j["response"] = response.response; // Χ©Χ“Χ” Χ©Χ ΧΧ—Χ¨Χ•Χ–Χª Χ›ΧΧ• "signup: success"
     std::string jsonStr = j.dump();
 
     std::vector<unsigned char> buffer;
@@ -146,7 +146,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 
     std::vector<unsigned char> buffer;
 
-    buffer.push_back(RESPOND_HIGH_SCORES); 
+    buffer.push_back(RESPOND_HIGH_SCORES);
 
     appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
 
