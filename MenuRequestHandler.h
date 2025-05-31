@@ -25,5 +25,6 @@ private:
     RequestResult joinRoom(RequestInfo& requestInfo);
     RequestResult getStatistics(RequestInfo& requestInfo);
     RequestResult getTopPlayers(RequestInfo& requestInfo);
+	RequestResult signout(RequestInfo& requestInfo);
 
 };

@@ -24,6 +24,8 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_JOIN_ROOM: return joinRoom(requestInfo);
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
         case REQUEST_HIGH_SCORES: return getTopPlayers(requestInfo);
+		case REQUEST_LOGOUT: return signout(requestInfo);
+
         default: return { "", nullptr, this->m_username.getUserName() };
     }
 }
@@ -105,4 +107,22 @@ RequestResult MenuRequestHandler::getTopPlayers(RequestInfo& requestInfo)
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
 
     return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+}
+RequestResult MenuRequestHandler::signout(RequestInfo& requestInfo)
+{
+    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
+    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
+
+    int result = (*m_handlerFactory).getLoginManager().logout(req.username); 
+
+    Response response;
+    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        (*m_handlerFactory).createLoginRequestHandler(),
+        req.username
+    };
 }
