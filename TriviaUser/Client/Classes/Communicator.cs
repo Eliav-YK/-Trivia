@@ -203,7 +203,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
+            string recvmsg = Encoding.UTF8.GetString(messageReceived);
             return recvmsg;
         }
 

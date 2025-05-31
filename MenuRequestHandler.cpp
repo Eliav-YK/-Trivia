@@ -134,10 +134,27 @@ RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
 RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
 {
     JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(requestInfo.buffer);
-    JoinRoomResponse res = { SUCCESS };
+    JoinRoomResponse res;
+    try
+    {
+        Room& room = m_handlerFactory->getRoomManager().getRoomById(req.roomId);
+        room.addUser(this->m_username);
+        res.status = SUCCESS;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in joinRoom: " << e.what() << std::endl;
+        res.status = FAILURE;
+    }
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+
+    return {
+        std::string(data.begin(), data.end()),
+        this,
+        this->m_username.getUserName()
+    };
 }
+
 
 RequestResult MenuRequestHandler::getStatistics(RequestInfo& requestInfo)
 {
