@@ -18,6 +18,13 @@ namespace Client
     /// <summary>
     /// Interaction logic for WaitForGame.xaml
     /// </summary>
+    /// 
+    public class GetRoomStateResponse
+    {
+        public string response { get; set; }
+        public List<string> players { get; set; }
+    }
+
     public partial class WaitForGameAdmin : Window
     {
         private User CurrentClient;
@@ -57,6 +64,12 @@ namespace Client
                 if (running) PlayerDict = GetRoomInfo();
             }
         }
+        public static string ParseJsonFromResponse(byte[] buffer, int length)
+        {
+            if (length < 5) return "{}";
+            return Encoding.UTF8.GetString(buffer, 5, length - 5);
+        }
+
         private void ParticipantList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
         }
@@ -66,71 +79,22 @@ namespace Client
             {
                 type = "get_room_state"
             };
-            string roomState = CurrentClient.GetCommunicator().GetRoomStateRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
-            roomState = GetPlayerInRoom(roomState);
-            return Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(roomState);
-        }
-        private string GetPlayerInRoom(string Information)
-        {
-            string[] msg = Information.Split(',');
-            string response = "";
-            string data = "{";
-            for (int i = 0; i < msg.Length; i++)
-            {
-                if (i == 0)
-                {
-                    response += msg[i];
-                    response += '}';
-                }
-                else
-                {
-                    data += msg[i];
-                }
-            }
-            string[] playerlst = data.Split(new string[] { "players" }, StringSplitOptions.None);
-            string playerStr = playerlst[1];
-            int count1 = 0, count2 = 0, countBrace = 0;
-            string newStr = "";
-            for (int i = 3; i < playerStr.Length; i++)
-            {
-                if (playerStr[i].Equals('\"'))
-                {
-                    countBrace++;
-                    newStr += playerStr[i];
-                    if (countBrace == 4 && !playerStr[i + 1].Equals('}'))
-                    {
-                        countBrace = 0;
-                        newStr += ',';
-                    }
 
-                }
-                else if (playerStr[i].Equals('{'))
+            string responseJson = CurrentClient.GetCommunicator().GetRoomStateRequest(
+                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
                 {
-                    count1++;
-                    newStr += playerStr[i];
-                }
-                else if (playerStr[i].Equals('}'))
-                {
-                    if (count1 > count2)
-                    {
-                        count2++;
-                        newStr += playerStr[i];
-                    }
-                }
-                else if (!playerStr[i].Equals('\0'))
-                {
-                    newStr += playerStr[i];
-                }
-                else
-                {
-                    break;
-                }
-            }
-            return newStr;
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
+
+            string jsonOnly = ParseJsonFromResponse(Encoding.ASCII.GetBytes(responseJson), responseJson.Length);
+
+            GetRoomStateResponse response = JsonConvert.DeserializeObject<GetRoomStateResponse>(jsonOnly); 
+
+            if (response.response == "get_room_state: success")
+                return response.players.ToDictionary(x => x, x => x);
+            else
+                return new Dictionary<string, string>();
         }
 
         private void Button_Click(object sender, RoutedEventArgs e)

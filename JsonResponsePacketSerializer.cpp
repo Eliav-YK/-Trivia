@@ -75,8 +75,10 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetRoomsResponse& response)
 {
     json j;
-    j["Rooms"] = response.rooms;  // Assuming response.rooms is a std::vector<std::string>
+    j["response"] = "get_room_state: success";
+    j["rooms"] = response.rooms;
     std::string jsonStr = j.dump();
+
 
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_GET_ROOMS);
@@ -88,7 +90,9 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetPlayersInRoomResponse& response)
 {
     json j;
-    j["PlayersInRoom"] = response.players;  // Assuming response.players is a std::vector<std::string>
+    j["response"] = "get_room_state: success";
+    j["players"] = response.players;
+
     std::string jsonStr = j.dump();
 
     std::vector<unsigned char> buffer;
@@ -98,31 +102,36 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
     return buffer;
 }
 
+
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const JoinRoomResponse& response)
 {
     json j;
-    j["status"] = response.status;
+    j["response"] = (response.status == SUCCESS) ? "join_room: success" : "join_room: fail";
     std::string jsonStr = j.dump();
-
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_JOIN_ROOM);
-    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    appendIntToBuffer(buffer, static_cast<unsigned int>(1 + 1 + jsonStr.size()));
+    buffer.push_back(1);
+    buffer.push_back((response.status == SUCCESS) ? 1 : 0);
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+
     return buffer;
 }
 
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const CreateRoomResponse& response)
 {
     json j;
-    j["status"] = response.status;
+    j["response"] = (response.status == SUCCESS) ? "create_room: success" : "create_room: fail";
     std::string jsonStr = j.dump();
-
     std::vector<unsigned char> buffer;
     buffer.push_back(RESPOND_CREATE_ROOM);
-    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    appendIntToBuffer(buffer, static_cast<unsigned int>(1 + 1 + jsonStr.size()));
+    buffer.push_back(1);
+    buffer.push_back((response.status == SUCCESS) ? 1 : 0); 
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
     return buffer;
 }
+
 
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const HighScoreResponse& response)
 {

@@ -85,7 +85,8 @@ namespace Client
                 NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
                 Formatting = Newtonsoft.Json.Formatting.None
             }));
-            roomsData = Newtonsoft.Json.JsonConvert.DeserializeObject<JsonFullRoomData>(roomInfo);
+            string jsonOnly = Communicator.ParseJsonFromResponse(Encoding.ASCII.GetBytes(roomInfo), roomInfo.Length);
+            roomsData = Newtonsoft.Json.JsonConvert.DeserializeObject<JsonFullRoomData>(jsonOnly);
             return roomsData;
         }
 

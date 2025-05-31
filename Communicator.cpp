@@ -190,9 +190,9 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
     static const std::unordered_map<std::string, unsigned int> typeToId = {
         { "login", REQUEST_LOGIN },
         { "signup", REQUEST_SIGNUP },
-        { "logout", REQUEST_LOGOUT },
+        { "signout", REQUEST_LOGOUT },
         { "get_rooms", REQUEST_GET_ROOMS },
-        { "get_players_in_room", REQUEST_GET_PLAYERS_IN_ROOM },
+        { "get_room_state", REQUEST_GET_PLAYERS_IN_ROOM },
         { "join_room", REQUEST_JOIN_ROOM },
         { "create_room", REQUEST_CREATE_ROOM },
         {"get_highscores", REQUEST_HIGH_SCORES},

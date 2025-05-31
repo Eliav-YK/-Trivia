@@ -1,7 +1,7 @@
 #include "MenuRequestHandler.h"
 #include "RequestHandlerFactory.h" 
 MenuRequestHandler::MenuRequestHandler(LoggedUser User, RequestHandlerFactory* handlerFactory)
-    : m_username(this->m_username.getUserName()), m_handlerFactory(handlerFactory)
+    : m_username(User), m_handlerFactory(handlerFactory)
 {}
 
 bool MenuRequestHandler::isRequestRelevant(RequestInfo& requestInfo)
@@ -33,24 +33,103 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
 RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 {
     CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(requestInfo.buffer);
-    CreateRoomResponse res = { SUCCESS };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+
+    RoomData data;
+    data.name = req.roomName;
+    data.maxplayers = req.maxUsers;
+    data.NumOfQuestions = req.questionCount;
+    data.timePerQuestion = req.answerTimeout;
+    data.isActive = false;
+
+    CreateRoomResponse response;
+    IRequestHandler* nextHandler = this;
+
+    try
+    {
+        m_handlerFactory->getRoomManager().createRoom(LoggedUser(this->m_username.getUserName()), &data);
+
+        response.status = SUCCESS;
+
+        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(data.id);
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in createRoom: " << e.what() << std::endl;
+        response.status = FAILURE; 
+    }
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        this,
+        this->m_username.getUserName()
+    };
 }
+
+
 
 RequestResult MenuRequestHandler::getRooms(RequestInfo& requestInfo)
 {
-    GetRoomsResponse res = { { "room1", "room2" } };
+    GetRoomsResponse response;
+    std::vector<std::string> roomNames;
+
+    std::vector<Room> rooms = m_handlerFactory->getRoomManager().getRooms();
+
+    for (const Room& room : rooms)
+    {
+        roomNames.push_back(room.getRoomData().name);
+    }
+
+    response.rooms = roomNames;
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        this,
+        this->m_username.getUserName()
+    };
+}
+
+
+RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
+{
+    GetPlayersInRoomResponse res;
+
+    try
+    {
+        std::vector<Room> rooms = m_handlerFactory->getRoomManager().getRooms();
+
+        for (Room& room : rooms)
+        {
+            std::vector<LoggedUser> users = room.getAllUsers();
+
+            for (const LoggedUser& user : users)
+            {
+                if (user.getUserName() == this->m_username.getUserName())
+                {
+                    for (const LoggedUser& u : users)
+                    {
+                        res.players.push_back(u.getUserName());
+                    }
+                    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
+                    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+                }
+            }
+        }
+        res.players = {};
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in getPlayersInRoom: " << e.what() << std::endl;
+        res.players = {};
+    }
+
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
     return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
-RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
-{
-    GetPlayersInRoomResponse res = { { "user1", "user2" } };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName()};
-}
 
 RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
 {

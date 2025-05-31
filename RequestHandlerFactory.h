@@ -15,6 +15,7 @@ public:
     LoginRequestHandler* createLoginRequestHandler();
     MenuRequestHandler* createMenuRequestHandler(const std::string& username);
     LoginManager& getLoginManager();
+	RoomManager& getRoomManager();
 
 private:
     IDataBase* m_database;

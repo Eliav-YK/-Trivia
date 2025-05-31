@@ -16,7 +16,7 @@ namespace Client
         IPAddress ipAddr;
         IPEndPoint localEndPoint;
         Socket sender;
-        private string ParseJsonFromResponse(byte[] buffer, int length)
+        public static string ParseJsonFromResponse(byte[] buffer, int length)
         {
             if (length < 7) return "{}";
             return Encoding.UTF8.GetString(buffer, 7, length - 7);
@@ -182,7 +182,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
+            string recvmsg = Encoding.UTF8.GetString(messageReceived);
             return recvmsg;
         }
 
