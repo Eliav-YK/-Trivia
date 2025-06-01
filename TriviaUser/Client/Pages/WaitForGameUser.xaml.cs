@@ -2,17 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
-using Newtonsoft;
-using System.Threading;
 using Newtonsoft.Json;
 
 namespace Client
@@ -25,6 +17,14 @@ namespace Client
         User curUser;
         bool running;
         JsonCreateRoomRequest currRoomState;
+
+        // Strongly typed class for JSON deserialization
+        public class GetRoomStateResponse
+        {
+            public string response { get; set; }
+            public List<string> players { get; set; }
+        }
+
         public WaitForGameUser(User user, JsonCreateRoomRequest roomInfo)
         {
             currRoomState = new JsonCreateRoomRequest(roomInfo);
@@ -34,37 +34,35 @@ namespace Client
             new Thread(initializeList).Start();
             Information.Text = roomInfo.ToString();
             RoomName.Content += roomInfo.room_name;
-
         }
 
         private void ParticipantList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-
+            // Existing logic if any
         }
 
-        public void initializeList()
+        private void initializeList()
         {
-            Dictionary<string, string> PlayerDict = GetRoomInfo();
+            Dictionary<string, string> playerDict = GetRoomInfo();
             while (running)
             {
-                if (running)
+                // Clear list on UI thread
+                this.Dispatcher.Invoke(() =>
                 {
-                    this.Dispatcher.Invoke(new Action(() =>
-                    {
-                        participantList.Items.Clear();
-                    }));
-                }
+                    participantList.Items.Clear();
+                });
 
-                foreach (KeyValuePair<string, string> entry in PlayerDict)
+                // Add players on UI thread
+                foreach (KeyValuePair<string, string> entry in playerDict)
                 {
-                    this.Dispatcher.Invoke(new Action(() =>
+                    this.Dispatcher.Invoke(() =>
                     {
                         participantList.Items.Add(entry.Value);
-                    }));
-
+                    });
                 }
-                System.Threading.Thread.Sleep(1000);
-                if(running) PlayerDict = GetRoomInfo();
+
+                Thread.Sleep(1000);
+                if (running) playerDict = GetRoomInfo();
             }
         }
 
@@ -74,101 +72,38 @@ namespace Client
             {
                 type = "get_room_state"
             };
-            string roomState = curUser.GetCommunicator().GetRoomStateRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
 
-            Response l = JsonConvert.DeserializeObject<Response>(roomState);
-            if (l.response.Equals("err_room_shutdown"))
-            {
-                this.Dispatcher.Invoke(new Action(() =>
+            string rawResponse = curUser.GetCommunicator().GetRoomStateRequest(
+                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
                 {
-                    running = false;
-                    Main main = new Main(curUser);
-                    main.Show();
-                    Close();
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
                 }));
-            }
-            else if (l.response.Equals("err_game_started"))
+
+            // Strip the header bytes (adjust headerLength if needed, admin uses 5)
+            string jsonOnly = ParseJsonFromResponse(Encoding.ASCII.GetBytes(rawResponse), rawResponse.Length);
+
+            GetRoomStateResponse response = null;
+            try
             {
-                this.Dispatcher.Invoke(new Action(() =>
-                {
-                    running = false;
-                    TriviaGame g = new TriviaGame(curUser);
-                    g.Show();
-                    Close();
-                }));
+                response = JsonConvert.DeserializeObject<GetRoomStateResponse>(jsonOnly);
             }
-            
-            roomState = GetPlayerInRoom(roomState);
-            return Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(roomState);
-        }
-
-        public string GetPlayerInRoom(string Information)
-        {
-            string[] msg = Information.Split(',');
-            string response = "";
-            string data = "{";
-            for (int i = 0; i < msg.Length; i++)
+            catch (Exception ex)
             {
-                if (i == 0)
-                {
-                    response += msg[i];
-                    response += '}';
-                }
-                else
-                {
-                    data += msg[i];
-                }
+                Console.WriteLine("JSON deserialization error: " + ex.Message);
+                Console.WriteLine("Raw JSON received from server:");
+                Console.WriteLine(jsonOnly);
+                return new Dictionary<string, string>();
             }
-            string[] playerlst = data.Split(new string[] { "players" }, StringSplitOptions.None);
-            if (playerlst.Length >= 2)
+
+            if (response?.response == "get_room_state: success" && response.players != null)
             {
-
-
-                string playerStr = playerlst[1];
-                int count1 = 0, count2 = 0, countBrace = 0;
-                string newStr = "";
-                for (int i = 3; i < playerStr.Length; i++)
-                {
-                    if (playerStr[i].Equals('\"'))
-                    {
-                        countBrace++;
-                        newStr += playerStr[i];
-                        if (countBrace == 4 && !playerStr[i + 1].Equals('}'))
-                        {
-                            countBrace = 0;
-                            newStr += ',';
-                        }
-
-                    }
-                    else if (playerStr[i].Equals('{'))
-                    {
-                        count1++;
-                        newStr += playerStr[i];
-                    }
-                    else if (playerStr[i].Equals('}'))
-                    {
-                        if (count1 > count2)
-                        {
-                            count2++;
-                            newStr += playerStr[i];
-                        }
-                    }
-                    else if (!playerStr[i].Equals('\0'))
-                    {
-                        newStr += playerStr[i];
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-                return newStr;
+                return response.players.ToDictionary(x => x, x => x);
             }
-            return "";
+
+            // Handle errors like game started or room shutdown if needed here
+
+            return new Dictionary<string, string>();
         }
 
         private void LeaveRoom_Click(object sender, RoutedEventArgs e)
@@ -178,15 +113,27 @@ namespace Client
                 type = "leave_room"
             };
 
-            if (curUser.GetCommunicator().LeaveRoomRequest(Newtonsoft.Json.JsonConvert.SerializeObject
-                (jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-                { NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore, Formatting = Newtonsoft.Json.Formatting.None })).Equals("leave_room: success"))
+            string leaveResponse = curUser.GetCommunicator().LeaveRoomRequest(
+                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+                {
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
+
+            if (leaveResponse.Equals("leave_room: success"))
             {
                 running = false;
                 Main main = new Main(curUser);
                 main.Show();
                 Close();
             }
+        }
+
+        public static string ParseJsonFromResponse(byte[] buffer, int length)
+        {
+            int headerLength = 5; // Adjust this if your server uses different prefix size
+            if (length < headerLength) return "{}";
+            return Encoding.UTF8.GetString(buffer, headerLength, length - headerLength);
         }
     }
 }

@@ -94,8 +94,9 @@ namespace Client
     public class JsonRoomState
     {
         public string response { get; set; }
-        public RoomData data { get; set; }
+        public List<string> players { get; set; }
     }
+
     public partial class JsonGameResult
     {
         public string Response { get; set; }
