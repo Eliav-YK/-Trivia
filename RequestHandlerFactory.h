@@ -11,7 +11,7 @@ class RequestHandlerFactory
 {
 public:
 
-    RequestHandlerFactory(sqliteDataBase* db);
+    RequestHandlerFactory(sqliteDataBase* db, RoomManager& roomManager);
     LoginRequestHandler* createLoginRequestHandler();
     MenuRequestHandler* createMenuRequestHandler(const std::string& username);
     LoginManager& getLoginManager();

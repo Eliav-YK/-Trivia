@@ -6,7 +6,8 @@
 int main()
 {
 	sqliteDataBase* db = new sqliteDataBase();
-	Server server = Server(db);
+	RoomManager roomManager;
+	Server server(db, roomManager);
 
 	server.start();
 

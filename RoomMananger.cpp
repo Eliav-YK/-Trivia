@@ -14,7 +14,7 @@ void RoomManager::createRoom(const LoggedUser& creator, RoomData* metadata)
 		}
 	}
 
-	Room newRoom = Room(metadata);
+	Room newRoom = Room(*metadata);
 	newRoom.addUser(creator);
 
 	bool created = false;

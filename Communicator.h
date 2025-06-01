@@ -24,7 +24,7 @@ public:
 	void bindAndListen();
 	void handleRequests();
 	void startThreadForNewClient(const SOCKET& user);
-	Communicator(sqliteDataBase* db);
+	Communicator(sqliteDataBase* db, RoomManager& roomManager);
 	void handleMessage(SOCKET user, const std::string& message);
 	unsigned int convertTypeToId(const std::string& type);
 

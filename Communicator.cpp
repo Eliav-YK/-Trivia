@@ -12,11 +12,10 @@
 
 using json = nlohmann::json;
 
-Communicator::Communicator(sqliteDataBase* db)
+Communicator::Communicator(sqliteDataBase* db, RoomManager& roomManager)
     : m_clients(std::map<SOCKET, IRequestHandler*>()),
-    m_handlerFactory(RequestHandlerFactory(db))
-{
-}
+    m_handlerFactory(RequestHandlerFactory(db, roomManager)) {}
+
 
 void Communicator::bindAndListen()
 {
