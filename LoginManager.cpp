@@ -38,7 +38,13 @@ int LoginManager::login(std::string& name, std::string& passcode)
         {
             return FAILLURE;
         }
-
+        for (auto it = m_loggedUsers.begin(); it != m_loggedUsers.end(); ++it) 
+        {
+            if (it->getUserName() == name) 
+            { 
+                return FAILLURE;
+            }
+        }
         if (m_DataBase->doesPasswordMatch(passcode, name) == SUCSSES)
         {
             LoggedUser user(name);

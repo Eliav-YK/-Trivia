@@ -85,7 +85,7 @@ namespace Client
                 NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
                 Formatting = Newtonsoft.Json.Formatting.None
             }));
-            string jsonOnly = Communicator.ParseJsonFromResponse(Encoding.ASCII.GetBytes(roomInfo), roomInfo.Length);
+            string jsonOnly = WaitForGameAdmin.ParseJsonFromResponse(Encoding.ASCII.GetBytes(roomInfo), roomInfo.Length);
             roomsData = Newtonsoft.Json.JsonConvert.DeserializeObject<JsonFullRoomData>(jsonOnly);
             return roomsData;
         }
@@ -123,12 +123,15 @@ namespace Client
                 JsonFullRoomData rmData = GetRooms();
                 if(rmData.Response != "invalid")
                 {
-                    foreach (KeyValuePair<int, FullRoomData> entry in rmData.data)
+                    if (rmData.data != null)
                     {
-                        this.Dispatcher.Invoke(new Action(() =>
+                        foreach (KeyValuePair<int, FullRoomData> entry in rmData.data)
                         {
-                            RoomList.Items.Add(entry.Key.ToString() + ") " + entry.Value.ToString());
-                        }));
+                            this.Dispatcher.Invoke(new Action(() =>
+                            {
+                                RoomList.Items.Add(entry.Key.ToString() + ") " + entry.Value.ToString());
+                            }));
+                        }
                     }
                 }
 

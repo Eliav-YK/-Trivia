@@ -52,6 +52,7 @@ namespace Client
         }
         private void Quit_Click(object sender, RoutedEventArgs e)
         {
+            CurrentClient.GetCommunicator().SignoutRequest(CurrentClient.GetUsername());
             Close();
         }
         private void JoinRoom_Click(object sender, RoutedEventArgs e)
