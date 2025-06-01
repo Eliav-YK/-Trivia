@@ -75,7 +75,7 @@ std::vector<Room> RoomManager::getRooms()
 
 Room& RoomManager::getRoomById(unsigned int id)
 {
-	Room& ret = m_rooms[id];
+	Room& ret = m_rooms[id - 1];
 	if (ret.getRoomData().name == "null" && ret.getRoomData().maxplayers == 0)
 	{
 		m_rooms.erase(id);
@@ -84,7 +84,6 @@ Room& RoomManager::getRoomById(unsigned int id)
 
 	return ret;
 }
-
 
 
 void RoomManager::deleteUserFromRoom(const std::string& username)

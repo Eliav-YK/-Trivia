@@ -70,7 +70,7 @@ JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const 
     JoinRoomRequest req;
     std::string jsonStr(buffer.begin(), buffer.end());
     json j = json::parse(jsonStr);
-    req.roomId = j["roomId"];
+    req.roomId = j["room_id"];
     return req;
 }
 

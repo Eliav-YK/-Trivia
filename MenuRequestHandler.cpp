@@ -50,12 +50,12 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 
         response.status = SUCCESS;
 
-        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(data.id);
+        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(data.id + 1);
     }
     catch (const std::exception& e)
     {
         std::cerr << "Error in createRoom: " << e.what() << std::endl;
-        response.status = FAILURE; 
+        response.status = FAILURE;
     }
 
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
