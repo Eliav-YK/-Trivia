@@ -81,7 +81,7 @@ RequestResult MenuRequestHandler::getRooms(RequestInfo& requestInfo)
         roomNames.push_back(room.getRoomData().name);
     }
 
-    response.rooms = roomNames;
+    response.rooms = rooms;
 
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 

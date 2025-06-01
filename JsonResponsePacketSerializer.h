@@ -3,6 +3,7 @@
 #include <vector>
 #include "AllStructs.h"
 #include "json.hpp"
+#include "Room.h"
 
 class JsonResponsePacketSerializer
 {

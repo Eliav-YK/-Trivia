@@ -119,7 +119,7 @@ namespace Client
     {
         public string Response { get; set; }
 
-        public Dictionary<int, FullRoomData> data { get; set; }
+        public Dictionary<int, FullRoomData> rooms { get; set; }
     }
 
     public partial class FullRoomData

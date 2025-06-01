@@ -75,17 +75,36 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetRoomsResponse& response)
 {
     json j;
+    json roomsJson = json::object();
+    int roomId = 1;
+    for (const Room& room : response.rooms )
+    {
+        RoomData rd = room.getRoomData();
+
+        roomsJson[std::to_string(roomId)] = {
+            {"Name", rd.name},
+            {"Max_players", rd.maxplayers},
+            {"Question_count", rd.NumOfQuestions},
+            {"Question_timeout", rd.timePerQuestion},
+            {"Is_Active", rd.isActive ? 1 : 0}
+        };
+
+        ++roomId;
+    }
+
     j["response"] = "get_room_state: success";
-    j["rooms"] = response.rooms;
+    j["rooms"] = roomsJson;
+
     std::string jsonStr = j.dump();
 
-
     std::vector<unsigned char> buffer;
-    buffer.push_back(RESPOND_GET_ROOMS);
+    buffer.push_back(RESPOND_GET_ROOMS); // או הקוד המתאים לך
     appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+
     return buffer;
 }
+
 
 std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetPlayersInRoomResponse& response)
 {

@@ -92,7 +92,7 @@ namespace Client
 
         private void ParseRoomState(int id)
         {
-            foreach (KeyValuePair<int, FullRoomData> entry in roomsData.data)
+            foreach (KeyValuePair<int, FullRoomData> entry in roomsData.rooms)
             {
                 if (entry.Key == id)
                 {
@@ -123,9 +123,9 @@ namespace Client
                 JsonFullRoomData rmData = GetRooms();
                 if(rmData.Response != "invalid")
                 {
-                    if (rmData.data != null)
+                    if (rmData.rooms != null)
                     {
-                        foreach (KeyValuePair<int, FullRoomData> entry in rmData.data)
+                        foreach (KeyValuePair<int, FullRoomData> entry in rmData.rooms)
                         {
                             this.Dispatcher.Invoke(new Action(() =>
                             {
