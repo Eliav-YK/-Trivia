@@ -6,6 +6,7 @@ using System.Threading;
 using System.Net;
 using System.Net.Sockets;
 using Newtonsoft.Json;
+using System.Windows.Interop;
 
 
 namespace Client
@@ -15,6 +16,11 @@ namespace Client
         IPAddress ipAddr;
         IPEndPoint localEndPoint;
         Socket sender;
+        public static string ParseJsonFromResponse(byte[] buffer, int length)
+        {
+            if (length < 7) return "{}";
+            return Encoding.UTF8.GetString(buffer, 7, length - 7);
+        }
 
         public Communicator(string Ip, int port)
         {
@@ -64,7 +70,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string jsonCode = System.Text.Encoding.ASCII.GetString(messageReceived);
+            string jsonCode = ParseJsonFromResponse(messageReceived, byteRecv);
             Response jsonResp = JsonConvert.DeserializeObject<Response>(jsonCode);
             KeyValuePair<bool, string> ret = new KeyValuePair<bool, string>(SignupServerMessage(messageReceived), jsonResp.response);
             return ret;
@@ -77,7 +83,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string jsonCode = System.Text.Encoding.ASCII.GetString(messageReceived);
+            string jsonCode = ParseJsonFromResponse(messageReceived,byteRecv);
             Response l = JsonConvert.DeserializeObject<Response>(jsonCode);
             KeyValuePair<bool, string> ret = new KeyValuePair<bool, string>(LoginServerMessage(messageReceived), l.response);
             return ret;
@@ -90,12 +96,12 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recv = Encoding.ASCII.GetString(messageReceived);
+            string recv = ParseJsonFromResponse(messageReceived,byteRecv);
             return (JsonConvert.DeserializeObject<JsonQuestionAnswer>(recv));
         }
         public bool LoginServerMessage(byte[] msg)
         {
-            string jsonCode = System.Text.Encoding.ASCII.GetString(msg);
+            string jsonCode = ParseJsonFromResponse(msg,msg.Length);
             Response l = JsonConvert.DeserializeObject<Response>(jsonCode);
 
             switch (l.response)
@@ -114,7 +120,7 @@ namespace Client
         }
         public bool SignupServerMessage(byte[] msg)
         {
-            string jsonCode = System.Text.Encoding.ASCII.GetString(msg);
+            string jsonCode = ParseJsonFromResponse(msg,msg.Length);
             Response s = JsonConvert.DeserializeObject<Response>(jsonCode);
 
             switch (s.response)
@@ -148,7 +154,8 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            if (JsonConvert.DeserializeObject<Response>(System.Text.Encoding.ASCII.GetString(messageReceived)).response == ServerCodes.SignOutSucess)
+            string recvmsg = ParseJsonFromResponse(messageReceived,byteRecv);
+            if (JsonConvert.DeserializeObject<Response>(recvmsg).response == ServerCodes.SignOutSucess)
             {
                 return true;
             }
@@ -162,7 +169,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string responseCode = System.Text.Encoding.ASCII.GetString(messageReceived);
+            string responseCode = ParseJsonFromResponse(messageReceived, byteRecv);
             Dictionary<bool, string> ret = new Dictionary<bool, string>();
             string resp = JsonConvert.DeserializeObject<Response>(responseCode).response;
             ret.Add(resp.Equals(ServerCodes.CreateRoomSuccess), resp);
@@ -175,7 +182,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = Encoding.UTF8.GetString(messageReceived);
             return recvmsg;
         }
 
@@ -185,7 +192,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
             return l.response;
         }
@@ -196,7 +203,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = Encoding.UTF8.GetString(messageReceived);
             return recvmsg;
         }
 
@@ -206,7 +213,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
             return l.response;
         }
@@ -217,7 +224,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
             return l.response;
         }
@@ -227,7 +234,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
         public string SubmitAnswerRequest(string Information)
@@ -236,7 +243,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
         public string BackToMenuRequest(string Information)
@@ -245,7 +252,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
             return l.response;
         }
@@ -255,7 +262,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
         public string GetUserStats(string Information)
@@ -264,7 +271,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = Encoding.ASCII.GetString(messageReceived);
+            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
     }

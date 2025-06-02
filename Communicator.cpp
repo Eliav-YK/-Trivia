@@ -5,8 +5,17 @@
 #include <thread>
 #include <vector>
 #include <exception>
+#include "IDataBase.h"
 
-#define BUFFER_SIZE 500
+#define BUFFER_SIZE 1024
+#define PORT 5050
+
+using json = nlohmann::json;
+
+Communicator::Communicator(sqliteDataBase* db, RoomManager& roomManager)
+    : m_clients(std::map<SOCKET, IRequestHandler*>()),
+    m_handlerFactory(RequestHandlerFactory(db, roomManager)) {}
+
 
 void Communicator::bindAndListen()
 {
@@ -21,6 +30,7 @@ void Communicator::bindAndListen()
             std::cerr << "Can't initialize winsock. Error: " << ws << std::endl;
             return;
         }
+
         handleRequests();
         WSACleanup();
     }
@@ -34,45 +44,6 @@ void Communicator::bindAndListen()
     }
 }
 
-void Communicator::startThreadForNewClient(const SOCKET& user)
-{
-    std::thread([this, user]() {
-        try
-        {
-            std::cout << "Thread started for client: " << user << std::endl;
-
-            char buffer[1024];
-            while (true)
-            {
-                int bytesReceived = recv(user, buffer, sizeof(buffer), 0);
-                if (bytesReceived <= 0)
-                {
-                    std::cout << "Client disconnected: " << user << std::endl;
-                    closesocket(user);
-                    break;
-                }
-
-                std::string receivedMsg(buffer, bytesReceived);
-                std::cout << "Received from client " << user << ": " << receivedMsg << std::endl;
-
-                send(user, buffer, bytesReceived, 0);
-            }
-        }
-        catch (const std::exception& e)
-        {
-            std::cerr << "Exception in client thread for socket " << user << ": " << e.what() << std::endl;
-        }
-        catch (...)
-        {
-            std::cerr << "Unknown exception in client thread for socket " << user << std::endl;
-        }
-        closesocket(user);
-        std::cout << "Client thread ended for socket: " << user << std::endl;
-        }).detach();
-}
-
-
-
 void Communicator::handleRequests()
 {
     try
@@ -83,7 +54,6 @@ void Communicator::handleRequests()
             std::cerr << "Error creating socket. Error code: " << WSAGetLastError() << std::endl;
             return;
         }
-        std::cout << "Waiting for user!" << std::endl;
 
         sockaddr_in hint{};
         hint.sin_family = AF_INET;
@@ -104,18 +74,21 @@ void Communicator::handleRequests()
             return;
         }
 
+        std::cout << "Server is listening on port " << PORT << "..." << std::endl;
+
         while (true)
         {
             sockaddr_in client{};
             int clientSize = sizeof(client);
-            SOCKET cSock = accept(listener, (sockaddr*)&client, &clientSize);
-            if (cSock == INVALID_SOCKET)
+            SOCKET clientSocket = accept(listener, (sockaddr*)&client, &clientSize);
+            if (clientSocket == INVALID_SOCKET)
             {
                 std::cerr << "Error accepting client. Error code: " << WSAGetLastError() << std::endl;
                 continue;
             }
-            // Start new client thread
-            startThreadForNewClient(cSock);
+
+            std::cout << "Client connected: " << clientSocket << std::endl;
+            startThreadForNewClient(clientSocket);
         }
 
         closesocket(listener);
@@ -130,7 +103,104 @@ void Communicator::handleRequests()
     }
 }
 
-Communicator::Communicator()
-    : m_clients(std::map<SOCKET, IRequestHandler*>()), m_handlerFactory(RequestHandlerFactory())
+void Communicator::startThreadForNewClient(const SOCKET& user)
 {
+    std::thread([this, user]() {
+        try
+        {
+            char buffer[BUFFER_SIZE];
+
+            while (true)
+            {
+                int bytesReceived = recv(user, buffer, sizeof(buffer), 0);
+                if (bytesReceived <= 0)
+                {
+                    std::cout << "Client disconnected: " << user << std::endl;
+                    closesocket(user);
+                    m_clients.erase(user);
+                    break;
+                }
+
+                std::string receivedMsg(buffer, bytesReceived);
+                std::cout << "Received from " << user << ": " << receivedMsg << std::endl;
+
+                handleMessage(user, receivedMsg);
+            }
+        }
+        catch (const std::exception& e)
+        {
+            std::cerr << "Exception in thread for socket " << user << ": " << e.what() << std::endl;
+        }
+        catch (...)
+        {
+            std::cerr << "Unknown exception in thread for socket " << user << std::endl;
+        }
+
+        closesocket(user);
+        m_clients.erase(user);
+        }).detach();
+}
+
+void Communicator::handleMessage(SOCKET user, const std::string& message)
+{
+    try
+    {
+        IRequestHandler* handler;
+
+        if (m_clients.find(user) == m_clients.end())
+        {
+            handler = m_handlerFactory.createLoginRequestHandler();
+            m_clients[user] = handler;
+        }
+        else
+        {
+            handler = m_clients[user];
+        }
+
+        json j = json::parse(message);
+        std::string type = j.value("type", "");
+
+        unsigned int id = convertTypeToId(type);
+
+        RequestInfo reqInfo;
+        reqInfo.id = id;
+        reqInfo.recivalTime = time(nullptr);
+        reqInfo.buffer = std::vector<unsigned char>(message.begin(), message.end());
+
+        RequestResult result = handler->handleRequest(reqInfo);
+        std::cout << result.response << std::endl;
+        send(user, result.response.c_str(), result.response.size(), 0);
+
+        if (result.requestHandler != nullptr)
+        {
+            m_clients[user] = result.requestHandler;
+        }
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in handleMessage: " << e.what() << std::endl;
+        std::string error = R"({"response":"login: err_password_mismatch"})";
+        send(user, error.c_str(), error.size(), 0);
+    }
+}
+
+unsigned int Communicator::convertTypeToId(const std::string& type)
+{
+    static const std::unordered_map<std::string, unsigned int> typeToId = {
+        { "login", REQUEST_LOGIN },
+        { "signup", REQUEST_SIGNUP },
+        { "signout", REQUEST_LOGOUT },
+        { "get_rooms", REQUEST_GET_ROOMS },
+        { "get_room_state", REQUEST_GET_PLAYERS_IN_ROOM },
+        { "join_room", REQUEST_JOIN_ROOM },
+        { "create_room", REQUEST_CREATE_ROOM },
+        {"get_highscores", REQUEST_HIGH_SCORES},
+        {"get_user_stats", REQUEST_HIGH_SCORE},
+    };
+
+    auto it = typeToId.find(type);
+    if (it != typeToId.end())
+        return it->second;
+
+    return REQUEST_ERROR; // fallback
 }

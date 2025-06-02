@@ -1,7 +1,7 @@
 #include "MenuRequestHandler.h"
 #include "RequestHandlerFactory.h" 
 MenuRequestHandler::MenuRequestHandler(LoggedUser User, RequestHandlerFactory* handlerFactory)
-    : m_username(this->m_username.getUserName()), m_handlerFactory(handlerFactory)
+    : m_username(User), m_handlerFactory(handlerFactory)
 {}
 
 bool MenuRequestHandler::isRequestRelevant(RequestInfo& requestInfo)
@@ -23,7 +23,9 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_GET_PLAYERS_IN_ROOM: return getPlayersInRoom(requestInfo);
         case REQUEST_JOIN_ROOM: return joinRoom(requestInfo);
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
-        case REQUEST_LOGOUT: return logout(requestInfo);
+        case REQUEST_HIGH_SCORES: return getTopPlayers(requestInfo);
+		case REQUEST_LOGOUT: return signout(requestInfo);
+
         default: return { "", nullptr, this->m_username.getUserName() };
     }
 }
@@ -31,43 +33,192 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
 RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 {
     CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(requestInfo.buffer);
-    CreateRoomResponse res = { SUCCESS };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+
+    RoomData data;
+    data.name = req.roomName;
+    data.maxplayers = req.maxUsers;
+    data.NumOfQuestions = req.questionCount;
+    data.timePerQuestion = req.answerTimeout;
+    data.isActive = false;
+
+    CreateRoomResponse response;
+    IRequestHandler* nextHandler = this;
+
+    try
+    {
+        m_handlerFactory->getRoomManager().createRoom(LoggedUser(this->m_username.getUserName()), &data);
+
+        response.status = SUCCESS;
+
+        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(data.id + 1);
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in createRoom: " << e.what() << std::endl;
+        response.status = FAILURE;
+    }
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        this,
+        this->m_username.getUserName()
+    };
 }
+
+
 
 RequestResult MenuRequestHandler::getRooms(RequestInfo& requestInfo)
 {
-    GetRoomsResponse res = { { "room1", "room2" } };
+    GetRoomsResponse response;
+    std::vector<std::string> roomNames;
+
+    std::vector<Room> rooms = m_handlerFactory->getRoomManager().getRooms();
+
+    for (const Room& room : rooms)
+    {
+        roomNames.push_back(room.getRoomData().name);
+    }
+
+    response.rooms = rooms;
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        this,
+        this->m_username.getUserName()
+    };
+}
+
+
+RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
+{
+    GetPlayersInRoomResponse res;
+
+    try
+    {
+        std::vector<Room> rooms = m_handlerFactory->getRoomManager().getRooms();
+
+        for (Room& room : rooms)
+        {
+            std::vector<LoggedUser> users = room.getAllUsers();
+
+            for (const LoggedUser& user : users)
+            {
+                if (user.getUserName() == this->m_username.getUserName())
+                {
+                    for (const LoggedUser& u : users)
+                    {
+                        res.players.push_back(u.getUserName());
+                    }
+                    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
+                    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+                }
+            }
+        }
+        res.players = {};
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in getPlayersInRoom: " << e.what() << std::endl;
+        res.players = {};
+    }
+
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
     return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
 }
 
-RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo& requestInfo)
-{
-    GetPlayersInRoomResponse res = { { "user1", "user2" } };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName()};
-}
 
 RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
 {
     JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(requestInfo.buffer);
-    JoinRoomResponse res = { SUCCESS };
+    JoinRoomResponse res;
+    try
+    {
+        Room& room = m_handlerFactory->getRoomManager().getRoomById(req.roomId);
+        room.addUser(this->m_username);
+        res.status = SUCCESS;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Error in joinRoom: " << e.what() << std::endl;
+        res.status = FAILURE;
+    }
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+
+    return {
+        std::string(data.begin(), data.end()),
+        this,
+        this->m_username.getUserName()
+    };
 }
+
 
 RequestResult MenuRequestHandler::getStatistics(RequestInfo& requestInfo)
 {
-    HighScoreResponse res = { "100", "5/5 correct" };
-    std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+    try
+    {
+        std::vector<std::string> stats = m_Stats.getUserStatstics(this->m_username.getUserName());
+
+        std::string highScoreValue;
+        std::string statistics;
+
+        for (const auto& stat : stats)
+        {
+            if (stat.find("Accuracy:") != std::string::npos)
+            {
+                highScoreValue = stat.substr(stat.find(":") + 2); 
+            }
+            else
+            {
+                statistics += stat + "\n";
+            }
+        }
+
+        if (!statistics.empty())
+            statistics.pop_back(); 
+
+        HighScoreResponse res = { highScoreValue, statistics };
+
+        std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
+
+        return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+    }
+    catch (const std::exception& e)
+    {
+        std::string errorResponse = R"({"error":"Failed to get user statistics"})";
+        return { errorResponse, this, this->m_username.getUserName() };
+    }
 }
 
-RequestResult MenuRequestHandler::logout(RequestInfo& requestInfo)
+
+RequestResult MenuRequestHandler::getTopPlayers(RequestInfo& requestInfo)
 {
-    LogoutResponse res = { SUCCESS };
+    std::vector<std::string> usernames = this->m_Stats.getHighScores();
+
+    HighScoresListResponse res{ usernames };
+
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
-    return { std::string(data.begin(), data.end()), nullptr, this->m_username.getUserName() };
+
+    return { std::string(data.begin(), data.end()), this, this->m_username.getUserName() };
+}
+RequestResult MenuRequestHandler::signout(RequestInfo& requestInfo)
+{
+    Request baseRequest{ requestInfo.id, requestInfo.recivalTime, std::string(requestInfo.buffer.begin(), requestInfo.buffer.end()) };
+    SignoutRequest req = JsonRequestPacketDeserializer::deserializeSignoutRequest(baseRequest);
+
+    int result = (*m_handlerFactory).getLoginManager().logout(req.username); 
+
+    Response response;
+    response.response = (result == SUCSSES) ? "signout: success" : "signout: fail";
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        (*m_handlerFactory).createLoginRequestHandler(),
+        req.username
+    };
 }

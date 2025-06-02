@@ -1,6 +1,6 @@
 #pragma once
 
-
+#include "StatisticsManager.h"
 #include "IRequestHandler.h"
 #include "JsonRequestPacketDeserializer.h"
 #include "JsonResponsePacketSerializer.h"
@@ -17,11 +17,14 @@ public:
 private:
     LoggedUser m_username;
     RequestHandlerFactory* m_handlerFactory;
+    StatisticsManager m_Stats;
 
     RequestResult createRoom(RequestInfo& requestInfo);
     RequestResult getRooms(RequestInfo& requestInfo);
     RequestResult getPlayersInRoom(RequestInfo& requestInfo);
     RequestResult joinRoom(RequestInfo& requestInfo);
     RequestResult getStatistics(RequestInfo& requestInfo);
-    RequestResult logout(RequestInfo& requestInfo);
+    RequestResult getTopPlayers(RequestInfo& requestInfo);
+	RequestResult signout(RequestInfo& requestInfo);
+
 };

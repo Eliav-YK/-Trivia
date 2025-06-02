@@ -2,11 +2,12 @@
 #include "LoginRequestHandler.h"
 #include "MenuRequestHandler.h"
 
-RequestHandlerFactory::RequestHandlerFactory() {}
+RequestHandlerFactory::RequestHandlerFactory(sqliteDataBase* db, RoomManager& roomManager)
+    : m_database(db), m_loginManager(db), m_RoomManager(roomManager), m_Stats() {}
 
 LoginRequestHandler* RequestHandlerFactory::createLoginRequestHandler()
 {
-    return new LoginRequestHandler(*this); 
+    return new LoginRequestHandler(&m_loginManager, this);
 }
 
 
@@ -18,4 +19,9 @@ MenuRequestHandler* RequestHandlerFactory::createMenuRequestHandler(const std::s
 LoginManager& RequestHandlerFactory::getLoginManager()
 {
     return m_loginManager;
+}
+
+RoomManager& RequestHandlerFactory::getRoomManager()
+{
+	return m_RoomManager;
 }

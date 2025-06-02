@@ -1,7 +1,7 @@
 #include "Server.h"
 #include <iostream>
 
-Server::Server() : m_isRunning(false) {
+Server::Server(sqliteDataBase* db, RoomManager& roomManager) : m_isRunning(false) , m_communicator(db,roomManager) , m_handlerFactory(db,roomManager) {
 }
 
 Server::~Server() {

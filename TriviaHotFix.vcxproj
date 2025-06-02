@@ -24,6 +24,7 @@
     <ProjectGuid>{74945493-8529-4314-8f08-b74d4fdba6f1}</ProjectGuid>
     <RootNamespace>TriviaHotFix</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>-</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">

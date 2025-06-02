@@ -13,4 +13,6 @@ public:
     static GetPlayersInRoomRequest deserializeGetPlayersInRoomRequest(const std::vector<unsigned char>& buffer);
     static JoinRoomRequest deserializeJoinRoomRequest(const std::vector<unsigned char>& buffer);
     static CreateRoomRequest deserializeCreateRoomRequest(const std::vector<unsigned char>& buffer);
+    static SignoutRequest deserializeSignoutRequest(const Request& req);
+
 };

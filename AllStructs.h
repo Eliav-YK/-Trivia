@@ -3,6 +3,7 @@
 #include <string>
 #include <vector> 
 #include "Question.h"
+class Room;
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
 #define FAILURE 0x01 // 1
@@ -14,19 +15,21 @@
 #define FAILURE 0x01 
 #define REQUEST_LOGIN 114
 #define REQUEST_SIGNUP 115
-#define REQUEST_LOGOUT 116
+#define REQUEST_LOGOUT 122
 #define REQUEST_GET_ROOMS 117
 #define REQUEST_GET_PLAYERS_IN_ROOM 118
 #define REQUEST_JOIN_ROOM 119
 #define REQUEST_CREATE_ROOM 120
 #define REQUEST_HIGH_SCORE 121
-#define REQUEST_ERROR 122
+#define REQUEST_ERROR 123
+#define REQUEST_HIGH_SCORES 155
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
 #define RESPOND_GET_PLAYERS_IN_ROOM 62
 #define RESPOND_JOIN_ROOM 63
 #define RESPOND_CREATE_ROOM 64
-#define RESPOND_HIGH_SCORE 65
+#define RESPOND_HIGH_SCORES 65
+#define RESPOND_SIGNOUT 222
 class IRequestHandler;
 struct RequestInfo
 {
@@ -83,8 +86,15 @@ public:
 		username = inUsername;
 	}
 };
+struct SignoutRequest : public RequestResult
+{
+	std::string username;
+};
 
-
+struct Response
+{
+	std::string response;
+};
 
 // requests over here for the Reciving information 
 struct Request
@@ -129,14 +139,13 @@ struct LogoutResponse
 
 struct GetRoomsResponse
 {
-	std::vector<std::string> rooms;
+	std::vector<Room> rooms;
 };
 
 struct GetPlayersInRoomResponse
 {
 	std::vector<std::string> players;
 };
-
 struct JoinRoomResponse
 {
 	unsigned int status;
@@ -182,4 +191,8 @@ struct GameData
 	unsigned int correctAnswerCount;
 	unsigned int WrongAnswerCount;
 	unsigned int AverangeAnswerTime;
+};
+struct HighScoresListResponse
+{
+	std::vector<std::string> highScores;
 };

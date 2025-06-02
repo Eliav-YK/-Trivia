@@ -1,8 +1,8 @@
 #include "LoginManager.h"
 
-LoginManager::LoginManager()
+LoginManager::LoginManager(IDataBase* db)
 {
-    m_DataBase = nullptr; 
+    m_DataBase = db;  
 }
 
 int LoginManager::SiginUp(std::string& name, std::string& passcode, std::string& mail)
@@ -16,8 +16,9 @@ int LoginManager::SiginUp(std::string& name, std::string& passcode, std::string&
         {
             return FAILLURE; 
         }
-
+        m_loggedUsers.push_back(LoggedUser(name));
         return m_DataBase->addNewUser(name, mail, passcode);
+        
     }
     catch (const std::exception& e)
     {
@@ -37,7 +38,13 @@ int LoginManager::login(std::string& name, std::string& passcode)
         {
             return FAILLURE;
         }
-
+        for (auto it = m_loggedUsers.begin(); it != m_loggedUsers.end(); ++it) 
+        {
+            if (it->getUserName() == name) 
+            { 
+                return FAILLURE;
+            }
+        }
         if (m_DataBase->doesPasswordMatch(passcode, name) == SUCSSES)
         {
             LoggedUser user(name);

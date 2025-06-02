@@ -70,7 +70,7 @@ JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const 
     JoinRoomRequest req;
     std::string jsonStr(buffer.begin(), buffer.end());
     json j = json::parse(jsonStr);
-    req.roomId = j["roomId"];
+    req.roomId = j["room_id"];
     return req;
 }
 
@@ -79,9 +79,16 @@ CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(co
     CreateRoomRequest req;
     std::string jsonStr(buffer.begin(), buffer.end());
     json j = json::parse(jsonStr);
-    req.roomName = j["roomName"].get<std::string>();
-    req.maxUsers = j["maxUsers"];
-    req.questionCount = j["questionCount"];
-    req.answerTimeout = j["answerTimeout"];
+    req.roomName = j["room_name"].get<std::string>(); 
+    req.maxUsers = j["max_users"].get<unsigned int>(); 
+    req.questionCount = j["question_count"].get<unsigned int>(); 
+    req.answerTimeout = j["answer_timeout"].get<unsigned int>(); 
     return req;
+}
+SignoutRequest JsonRequestPacketDeserializer::deserializeSignoutRequest(const Request& req)
+{
+    json j = json::parse(req.buffer);
+    SignoutRequest r;
+    r.username = j["username"].get<std::string>(); 
+    return r;
 }
