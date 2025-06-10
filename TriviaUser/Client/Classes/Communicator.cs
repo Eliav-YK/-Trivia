@@ -192,9 +192,21 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
-            Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
-            return l.response;
+
+            string rawResponse = Encoding.UTF8.GetString(messageReceived, 0, byteRecv);
+
+            int jsonStartIndex = rawResponse.IndexOf('{');
+            if (jsonStartIndex < 0)
+                throw new Exception("No JSON object found in server response.");
+
+            string jsonString = rawResponse.Substring(jsonStartIndex);
+
+            Console.WriteLine(jsonString);
+
+            LeaveRoomResponse response = JsonConvert.DeserializeObject<LeaveRoomResponse>(jsonString);
+            Console.WriteLine(response.ToString());
+            return response.leave_room;
+
         }
 
         public string GetRoomsRequest(string Information)
@@ -224,9 +236,9 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
-            Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
-            return l.response;
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+            CloseRoom l = JsonConvert.DeserializeObject<CloseRoom>(recvmsg);
+            return l.status;
         }
         public string GetGameResults(string Information)
         {

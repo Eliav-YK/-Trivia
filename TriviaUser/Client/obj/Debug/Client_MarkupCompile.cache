@@ -4,16 +4,16 @@
 winexe
 C#
 .cs
-C:\Users\admin\Desktop\Workingon\Trivia_Adam-Eliav_2025-VER201\TriviaUser\Client\obj\Debug\
+C:\Users\USER\Downloads\300_working\Trivia_Adam-Eliav_2025\TriviaUser\Client\obj\Debug\
 Client
 none
 false
 DEBUG;TRACE
-C:\Users\admin\Desktop\Workingon\Trivia_Adam-Eliav_2025-VER201\TriviaUser\Client\App.xaml
+C:\Users\USER\Downloads\300_working\Trivia_Adam-Eliav_2025\TriviaUser\Client\App.xaml
 12202126854
 
 21881539708
-14-1211407817
+14-652625486
 Pages\BestScores.xaml;Pages\checkForServer.xaml;Pages\CreateRoom.xaml;Pages\GameScore.xaml;Pages\JoinRoom.xaml;Pages\Login.xaml;Pages\Main.xaml;Pages\Signup.xaml;Pages\Status.xaml;Pages\TriviaGame.xaml;Pages\WaitForGameAdmin.xaml;Pages\WaitForGameUser.xaml;
 
 False

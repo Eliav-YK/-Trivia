@@ -18,4 +18,8 @@ public:
     static std::vector<unsigned char> serializeResponse(const CreateRoomResponse& response);
     static std::vector<unsigned char> serializeResponse(const HighScoreResponse& response);
     static std::vector<unsigned char> serializeResponse(const HighScoresListResponse& response);
+    static std::vector<unsigned char>serializeResponse(const CloseRoomResponse& response);
+    static std::vector<unsigned char> serializeResponse(const StartGameResponse& response);
+    static std::vector<unsigned char> serializeResponse(const GetRoomStateResponse& response);
+    static std::vector<unsigned char> serializeResponse(const LeaveRoomResponse& response);
 };

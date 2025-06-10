@@ -182,3 +182,58 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
 
     return buffer;
 }
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const CloseRoomResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_CLOSE_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const StartGameResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_START_GAME);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetRoomStateResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+    j["hasGameBegun"] = response.hasGameBegun;
+    j["players"] = response.players;
+    j["AnswerCount"] = response.AnswerCount;
+    j["answerTimeOut"] = response.answerTimeOut;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_GET_ROOM_STATE);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const LeaveRoomResponse& response)
+{
+    json j;
+    j["leave_room"] = response.leave_room;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_LEAVE_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}

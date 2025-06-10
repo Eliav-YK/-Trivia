@@ -1,5 +1,6 @@
 #include "MenuRequestHandler.h"
 #include "RequestHandlerFactory.h" 
+#include "IRequestHandler.h"
 MenuRequestHandler::MenuRequestHandler(LoggedUser User, RequestHandlerFactory* handlerFactory)
     : m_username(User), m_handlerFactory(handlerFactory)
 {}
@@ -42,7 +43,6 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
     data.isActive = false;
 
     CreateRoomResponse response;
-    IRequestHandler* nextHandler = this;
 
     try
     {
@@ -59,10 +59,10 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
     }
 
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
-
+    IRequestHandler* nextHandler = (IRequestHandler*)m_handlerFactory->createRoomAdminRequestHandler(m_username, m_handlerFactory->getRoomManager().getRoomById(data.id + 1));
     return {
         std::string(buffer.begin(), buffer.end()),
-        this,
+        nextHandler,
         this->m_username.getUserName()
     };
 }
@@ -147,12 +147,14 @@ RequestResult MenuRequestHandler::joinRoom(RequestInfo& requestInfo)
         res.status = FAILURE;
     }
     std::vector<unsigned char> data = JsonResponsePacketSerializer::serializeResponse(res);
+    IRequestHandler* nextHandler = (IRequestHandler*)m_handlerFactory->createRoomMemberRequestHandler(m_username, m_handlerFactory->getRoomManager().getRoomById(req.roomId));
 
     return {
-        std::string(data.begin(), data.end()),
-        this,
-        this->m_username.getUserName()
+    std::string(data.begin(), data.end()),
+    nextHandler,
+    this->m_username.getUserName()
     };
+
 }
 
 
