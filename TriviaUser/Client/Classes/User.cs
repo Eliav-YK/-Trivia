@@ -10,7 +10,10 @@ namespace Client
     {
         public string response;
     }
-
+    public class CloseRoom
+    {
+        public string status;
+    }
     public static class Session
     {
         public static User CurrentUser = null;

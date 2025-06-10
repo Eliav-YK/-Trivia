@@ -159,5 +159,15 @@ namespace Client
 
         }
     }
+    public class LeaveRoomResponse
+    {
+        public string leave_room { get; set; }
+
+        public override string ToString()
+        {
+            return $"leave_room: {leave_room}";
+        }
+    }
+
     #endregion
 }

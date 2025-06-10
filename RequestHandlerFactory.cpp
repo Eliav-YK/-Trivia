@@ -1,6 +1,7 @@
 #include "RequestHandlerFactory.h"
 #include "LoginRequestHandler.h"
 #include "MenuRequestHandler.h"
+#include "RoomMemberRequestHandler.h"
 
 RequestHandlerFactory::RequestHandlerFactory(sqliteDataBase* db, RoomManager& roomManager)
     : m_database(db), m_loginManager(db), m_RoomManager(roomManager), m_Stats() {}
@@ -24,4 +25,14 @@ LoginManager& RequestHandlerFactory::getLoginManager()
 RoomManager& RequestHandlerFactory::getRoomManager()
 {
 	return m_RoomManager;
+}
+
+RoomMemberRequestHandler* RequestHandlerFactory::createRoomMemberRequestHandler(LoggedUser user, Room& room)
+{
+    return new RoomMemberRequestHandler(m_RoomManager, this, room, user);
+}
+
+RoomAdminRequestHandller* RequestHandlerFactory::createRoomAdminRequestHandler(LoggedUser user, Room& room)
+{
+    return new RoomAdminRequestHandller(room, user, m_RoomManager, this);
 }

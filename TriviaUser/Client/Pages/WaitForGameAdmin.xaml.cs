@@ -21,8 +21,11 @@ namespace Client
     /// 
     public class GetRoomStateResponse
     {
-        public string response { get; set; }
+        public int AnswerCount { get; set; }
+        public int answerTimeOut { get; set; }
+        public bool hasGameBegun { get; set; }
         public List<string> players { get; set; }
+        public int status { get; set; }
     }
 
     public partial class WaitForGameAdmin : Window
@@ -89,9 +92,9 @@ namespace Client
 
             string jsonOnly = ParseJsonFromResponse(Encoding.ASCII.GetBytes(responseJson), responseJson.Length);
 
-            GetRoomStateResponse response = JsonConvert.DeserializeObject<GetRoomStateResponse>(jsonOnly); 
+            GetRoomStateResponse response = JsonConvert.DeserializeObject<GetRoomStateResponse>(jsonOnly);
 
-            if (response.response == "get_room_state: success")
+            if (response.status == 1)
                 return response.players.ToDictionary(x => x, x => x);
             else
                 return new Dictionary<string, string>();

@@ -6,6 +6,10 @@
 #include <string>
 #include "LoginRequestHandler.h"
 #include "StatisticsManager.h"
+#include "RoomMemberRequestHandler.h"
+#include "RoomAdminRequestHandller.h"
+class RoomadminReuqestHandler;
+class RoomMemberRequestHandler;
 class MenuRequestHandler;
 class RequestHandlerFactory
 {
@@ -16,7 +20,8 @@ public:
     MenuRequestHandler* createMenuRequestHandler(const std::string& username);
     LoginManager& getLoginManager();
 	RoomManager& getRoomManager();
-
+    RoomMemberRequestHandler* createRoomMemberRequestHandler(LoggedUser user, Room& room);
+    RoomAdminRequestHandller* createRoomAdminRequestHandler(LoggedUser user, Room& room);
 private:
     IDataBase* m_database;
     LoginManager m_loginManager;

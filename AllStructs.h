@@ -18,11 +18,17 @@ class Room;
 #define REQUEST_LOGOUT 122
 #define REQUEST_GET_ROOMS 117
 #define REQUEST_GET_PLAYERS_IN_ROOM 118
+#define REQUEST_LEAVE_ROOM 152
 #define REQUEST_JOIN_ROOM 119
 #define REQUEST_CREATE_ROOM 120
 #define REQUEST_HIGH_SCORE 121
 #define REQUEST_ERROR 123
 #define REQUEST_HIGH_SCORES 155
+#define REQUEST_GET_ROOM_STATE 142
+#define REQUEST_CLOSE_ROOM 159
+#define REQUEST_START_GAME 909
+
+
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
 #define RESPOND_GET_PLAYERS_IN_ROOM 62
@@ -30,6 +36,10 @@ class Room;
 #define RESPOND_CREATE_ROOM 64
 #define RESPOND_HIGH_SCORES 65
 #define RESPOND_SIGNOUT 222
+#define RESPOND_CLOSE_ROOM 321
+#define RESPOND_START_GAME 322
+#define RESPOND_GET_ROOM_STATE 323
+#define RESPOND_LEAVE_ROOM 324
 class IRequestHandler;
 struct RequestInfo
 {
@@ -195,4 +205,28 @@ struct GameData
 struct HighScoresListResponse
 {
 	std::vector<std::string> highScores;
+};
+
+struct CloseRoomResponse
+{
+	std::string status;
+};
+
+struct StartGameResponse
+{
+	unsigned int status;
+};
+
+struct LeaveRoomResponse
+{
+	std::string leave_room;
+};
+
+struct GetRoomStateResponse
+{
+	unsigned int status;
+	bool hasGameBegun;
+	std::vector<std::string> players;
+	unsigned int AnswerCount;
+	unsigned int answerTimeOut;
 };

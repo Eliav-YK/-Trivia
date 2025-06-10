@@ -21,9 +21,13 @@ namespace Client
         // Strongly typed class for JSON deserialization
         public class GetRoomStateResponse
         {
-            public string response { get; set; }
+            public int AnswerCount { get; set; }
+            public int answerTimeOut { get; set; }
+            public bool hasGameBegun { get; set; }
             public List<string> players { get; set; }
+            public int status { get; set; }
         }
+
 
         public WaitForGameUser(User user, JsonCreateRoomRequest roomInfo)
         {
@@ -38,7 +42,6 @@ namespace Client
 
         private void ParticipantList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Existing logic if any
         }
 
         private void initializeList()
@@ -46,20 +49,27 @@ namespace Client
             Dictionary<string, string> playerDict = GetRoomInfo();
             while (running)
             {
-                // Clear list on UI thread
+                if (playerDict.Count == 0)
+                {
+                    running = false;
+                    this.Dispatcher.Invoke(() =>
+                    {
+                        MessageBox.Show("Room closed!");
+                        Main main = new Main(curUser);
+                        main.Show();
+                        Close();
+                    });
+                    return;
+                }
+
                 this.Dispatcher.Invoke(() =>
                 {
                     participantList.Items.Clear();
-                });
-
-                // Add players on UI thread
-                foreach (KeyValuePair<string, string> entry in playerDict)
-                {
-                    this.Dispatcher.Invoke(() =>
+                    foreach (KeyValuePair<string, string> entry in playerDict)
                     {
                         participantList.Items.Add(entry.Value);
-                    });
-                }
+                    }
+                });
 
                 Thread.Sleep(1000);
                 if (running) playerDict = GetRoomInfo();
@@ -80,7 +90,7 @@ namespace Client
                     Formatting = Formatting.None
                 }));
 
-            // Strip the header bytes (adjust headerLength if needed, admin uses 5)
+            // Strip the header bytes (adjust headerLength if needed)
             string jsonOnly = ParseJsonFromResponse(Encoding.ASCII.GetBytes(rawResponse), rawResponse.Length);
 
             GetRoomStateResponse response = null;
@@ -96,12 +106,10 @@ namespace Client
                 return new Dictionary<string, string>();
             }
 
-            if (response?.response == "get_room_state: success" && response.players != null)
+            if (response?.status == 1 && response.players != null)
             {
                 return response.players.ToDictionary(x => x, x => x);
             }
-
-            // Handle errors like game started or room shutdown if needed here
 
             return new Dictionary<string, string>();
         }
@@ -120,7 +128,7 @@ namespace Client
                     Formatting = Formatting.None
                 }));
 
-            if (leaveResponse.Equals("leave_room: success"))
+            if (leaveResponse.Equals("success"))
             {
                 running = false;
                 Main main = new Main(curUser);
@@ -131,7 +139,7 @@ namespace Client
 
         public static string ParseJsonFromResponse(byte[] buffer, int length)
         {
-            int headerLength = 5; // Adjust this if your server uses different prefix size
+            int headerLength = 5;
             if (length < headerLength) return "{}";
             return Encoding.UTF8.GetString(buffer, headerLength, length - headerLength);
         }

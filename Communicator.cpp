@@ -157,6 +157,8 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
             handler = m_clients[user];
         }
 
+        std::cout << "[DEBUG] Current handler for user " << user << ": " << handler << std::endl;
+
         json j = json::parse(message);
         std::string type = j.value("type", "");
 
@@ -166,15 +168,14 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
         reqInfo.id = id;
         reqInfo.recivalTime = time(nullptr);
         reqInfo.buffer = std::vector<unsigned char>(message.begin(), message.end());
-
         RequestResult result = handler->handleRequest(reqInfo);
         std::cout << result.response << std::endl;
         send(user, result.response.c_str(), result.response.size(), 0);
-
         if (result.requestHandler != nullptr)
         {
             m_clients[user] = result.requestHandler;
         }
+
     }
     catch (const std::exception& e)
     {
@@ -184,6 +185,7 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
     }
 }
 
+
 unsigned int Communicator::convertTypeToId(const std::string& type)
 {
     static const std::unordered_map<std::string, unsigned int> typeToId = {
@@ -191,16 +193,22 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
         { "signup", REQUEST_SIGNUP },
         { "signout", REQUEST_LOGOUT },
         { "get_rooms", REQUEST_GET_ROOMS },
-        { "get_room_state", REQUEST_GET_PLAYERS_IN_ROOM },
+        { "get_room_state", REQUEST_GET_ROOM_STATE },
         { "join_room", REQUEST_JOIN_ROOM },
         { "create_room", REQUEST_CREATE_ROOM },
-        {"get_highscores", REQUEST_HIGH_SCORES},
-        {"get_user_stats", REQUEST_HIGH_SCORE},
+        { "get_highscores", REQUEST_HIGH_SCORES},
+        { "get_user_stats", REQUEST_HIGH_SCORE},
+        { "leave_room",REQUEST_LEAVE_ROOM},
+        {"close_room", REQUEST_CLOSE_ROOM},
+        {"start_room", REQUEST_START_GAME}
     };
 
     auto it = typeToId.find(type);
     if (it != typeToId.end())
+    {
+        std::cout << "[DEBUG] Received type: " << type << ", converted ID: " << it->second << std::endl;
         return it->second;
+    }
 
     return REQUEST_ERROR; // fallback
 }

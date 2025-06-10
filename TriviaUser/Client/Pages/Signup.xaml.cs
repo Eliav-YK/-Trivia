@@ -65,7 +65,7 @@ namespace Client
                                 email = inputEmail
                             };
 
-                            KeyValuePair<bool, string> result = client.GetCommunicator().SignupRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonUser, new Newtonsoft.Json.JsonSerializerSettings
+                             KeyValuePair<bool, string> result = client.GetCommunicator().SignupRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonUser, new Newtonsoft.Json.JsonSerializerSettings
                             {
                                 NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
                                 Formatting = Newtonsoft.Json.Formatting.None

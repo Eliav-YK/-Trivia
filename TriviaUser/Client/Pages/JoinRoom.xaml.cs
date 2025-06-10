@@ -1,142 +1,138 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
-using System.Threading;
-using Newtonsoft;
+using Newtonsoft.Json;
 
 namespace Client
 {
-    /// <summary>
-    /// Interaction logic for JoinRoom.xaml
-    /// </summary>
     public partial class JoinRoom : Window
     {
         private JsonFullRoomData roomsData;
         private User curUser;
         private JsonCreateRoomRequest roomInformation;
         private bool running;
-        private const int getRoomsDataBeginNum = 2;
         private string lastClicked;
 
         public JoinRoom(User user)
         {
-            roomInformation = new JsonCreateRoomRequest();
-            curUser = new User(user);
             InitializeComponent();
+            curUser = new User(user);
+            roomInformation = new JsonCreateRoomRequest();
             running = true;
             new Thread(initializeList).Start();
         }
 
         private void Back_Click(object sender, RoutedEventArgs e)
         {
-            Main main = new Main(curUser);
             running = false;
+            Main main = new Main(curUser);
             main.Show();
             Close();
         }
 
         private void RoomList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            try
-            {
-                string selectedItem = RoomList.Items[RoomList.SelectedIndex].ToString();
-                lastClicked = selectedItem;
-            }
-            catch
-            {
-                JsonJoinRoomRequest joinRoom = new JsonJoinRoomRequest { type = "join_room", room_id = int.Parse("" + lastClicked[0]) };
-                string joinRoomResponse = curUser.GetCommunicator().JoinRoomRequest(Newtonsoft.Json.JsonConvert.SerializeObject(joinRoom, new Newtonsoft.Json.JsonSerializerSettings
-                {
-                    NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                    Formatting = Newtonsoft.Json.Formatting.None
-                }));
+            if (RoomList.SelectedIndex < 0 || RoomList.SelectedIndex >= RoomList.Items.Count)
+                return;
 
-                if (joinRoomResponse.Equals(ServerCodes.JoinRoomSuccess))
+            string selectedItem = RoomList.Items[RoomList.SelectedIndex].ToString();
+            lastClicked = selectedItem;
+
+            int roomId;
+            string[] parts = selectedItem.Split(')');
+            if (parts.Length == 0 || !int.TryParse(parts[0], out roomId))
+            {
+                MessageBox.Show("Invalid room selection.");
+                return;
+            }
+
+            // Prevent further selections while joining
+            RoomList.IsEnabled = false;
+
+            JsonJoinRoomRequest joinRoom = new JsonJoinRoomRequest
+            {
+                type = "join_room",
+                room_id = roomId
+            };
+
+            string joinRoomResponse = curUser.GetCommunicator().JoinRoomRequest(JsonConvert.SerializeObject(joinRoom, new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            }));
+
+            if (joinRoomResponse.Equals(ServerCodes.JoinRoomSuccess))
+            {
+                ParseRoomState(roomId);
+                running = false;
+
+                Dispatcher.Invoke(() =>
                 {
-                    ParseRoomState(int.Parse("" + lastClicked[0]));
                     WaitForGameUser wfgu = new WaitForGameUser(curUser, roomInformation);
-                    running = false;
                     wfgu.Show();
                     Close();
-                }
-
-                else
-                {
-                    MessageBox.Show("Error joining room");
-                }
+                });
+            }
+            else
+            {
+                RoomList.IsEnabled = true;
+                MessageBox.Show("Error joining room.");
             }
         }
 
         private JsonFullRoomData GetRooms()
         {
             JsonGlobalRequest getRooms = new JsonGlobalRequest { type = "get_rooms" };
-            string roomInfo = curUser.GetCommunicator().GetRoomsRequest(Newtonsoft.Json.JsonConvert.SerializeObject(getRooms, new Newtonsoft.Json.JsonSerializerSettings
+
+            string roomInfo = curUser.GetCommunicator().GetRoomsRequest(JsonConvert.SerializeObject(getRooms, new JsonSerializerSettings
             {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
             }));
+
             string jsonOnly = WaitForGameAdmin.ParseJsonFromResponse(Encoding.ASCII.GetBytes(roomInfo), roomInfo.Length);
-            roomsData = Newtonsoft.Json.JsonConvert.DeserializeObject<JsonFullRoomData>(jsonOnly);
+            roomsData = JsonConvert.DeserializeObject<JsonFullRoomData>(jsonOnly);
             return roomsData;
         }
 
         private void ParseRoomState(int id)
         {
-            foreach (KeyValuePair<int, FullRoomData> entry in roomsData.rooms)
+            if (roomsData?.rooms != null && roomsData.rooms.ContainsKey(id))
             {
-                if (entry.Key == id)
-                {
-                    roomInformation.answer_timeout = (entry.Value.Question_timeout);
-                    roomInformation.max_users = entry.Value.Max_players;
-                    roomInformation.question_count = entry.Value.Question_count;
-                    roomInformation.room_name = entry.Value.Name;
-                }
+                var entry = roomsData.rooms[id];
+                roomInformation.answer_timeout = entry.Question_timeout;
+                roomInformation.max_users = entry.Max_players;
+                roomInformation.question_count = entry.Question_count;
+                roomInformation.room_name = entry.Name;
             }
         }
-        private void initializeList()
-        { 
-            Dictionary<int, string> info = new Dictionary<int, string>();
 
+        private void initializeList()
+        {
             while (running)
             {
-                if(running)
+                Dispatcher.Invoke(() =>
                 {
-                    this.Dispatcher.Invoke(new Action(() =>
-                    {
-                        if (RoomList.Items.Count != 0)
-                            RoomList.Items.Clear();
-                    }));
-                }
-
-
+                    RoomList.Items.Clear();
+                });
 
                 JsonFullRoomData rmData = GetRooms();
-                if(rmData.Response != "invalid")
+
+                if (rmData?.Response != "invalid" && rmData.rooms != null)
                 {
-                    if (rmData.rooms != null)
+                    foreach (var entry in rmData.rooms)
                     {
-                        foreach (KeyValuePair<int, FullRoomData> entry in rmData.rooms)
+                        Dispatcher.Invoke(() =>
                         {
-                            this.Dispatcher.Invoke(new Action(() =>
-                            {
-                                RoomList.Items.Add(entry.Key.ToString() + ") " + entry.Value.ToString());
-                            }));
-                        }
+                            RoomList.Items.Add($"{entry.Key}) {entry.Value}");
+                        });
                     }
                 }
 
-
-                System.Threading.Thread.Sleep(1000);
+                Thread.Sleep(1000); // You can increase this to 5 minutes if needed
             }
         }
     }
