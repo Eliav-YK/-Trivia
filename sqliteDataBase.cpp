@@ -23,23 +23,34 @@ bool sqliteDataBase::open()
     }
 
     const char* createTableSQL = R"(
+        CREATE TABLE IF NOT EXISTS Questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            question TEXT NOT NULL,
+            correctAnswerIndex INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS Answers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            question_id INTEGER NOT NULL,
+            answerIndex INTEGER NOT NULL, -- 0 to 3
+            answerText TEXT NOT NULL,
+            FOREIGN KEY(question_id) REFERENCES Questions(id)
+        );
+
         CREATE TABLE IF NOT EXISTS Users (
             username TEXT PRIMARY KEY,
             mail TEXT NOT NULL,
             password TEXT NOT NULL
         );
 
-        CREATE TABLE IF NOT EXISTS Questions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            question TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS Answers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            question_id INTEGER NOT NULL,
-            answer TEXT NOT NULL,
-            is_correct INTEGER NOT NULL CHECK(is_correct IN (0, 1)),
-            FOREIGN KEY(question_id) REFERENCES Questions(id)
+        CREATE TABLE IF NOT EXISTS Statistics (
+            username TEXT PRIMARY KEY,
+            averageAnswerTime REAL DEFAULT 0.0,
+            totalAnswers INTEGER DEFAULT 0,
+            totalGames INTEGER DEFAULT 0,
+            correctAnswers INTEGER DEFAULT 0,
+            score INTEGER DEFAULT 0,
+            FOREIGN KEY(username) REFERENCES Users(username)
         );
     )";
 
@@ -53,42 +64,44 @@ bool sqliteDataBase::open()
         throw std::runtime_error("Failed to create tables: " + error);
     }
 
-    const char* insertDataSQL = R"(
-        INSERT INTO Questions (question) VALUES
-        ('What is the capital of France?'),
-        ('Which planet is known as the Red Planet?'),
-        ('What is 2 + 2?'),
-        ('What is the largest mammal?'),
-        ('Who wrote "Hamlet"?'),
-        ('What is the speed of light?'),
-        ('Which ocean is the largest?'),
-        ('How many continents are there?'),
-        ('Who painted the Mona Lisa?'),
-        ('What is the chemical symbol for water?');
-
-        INSERT INTO Answers (question_id, answer, is_correct) VALUES
-        (1, 'Paris', 1), (1, 'London', 0), (1, 'Berlin', 0), (1, 'Madrid', 0),
-        (2, 'Earth', 0), (2, 'Mars', 1), (2, 'Jupiter', 0), (2, 'Saturn', 0),
-        (3, '3', 0), (3, '4', 1), (3, '5', 0), (3, '6', 0),
-        (4, 'Elephant', 0), (4, 'Blue Whale', 1), (4, 'Giraffe', 0), (4, 'Shark', 0),
-        (5, 'Charles Dickens', 0), (5, 'William Shakespeare', 1), (5, 'J.K. Rowling', 0), (5, 'Mark Twain', 0),
-        (6, '299,792,458 m/s', 1), (6, '300,000 km/s', 0), (6, '150,000 km/s', 0), (6, '100,000 m/s', 0),
-        (7, 'Atlantic', 0), (7, 'Indian', 0), (7, 'Pacific', 1), (7, 'Arctic', 0),
-        (8, '5', 0), (8, '6', 0), (8, '7', 1), (8, '8', 0),
-        (9, 'Vincent van Gogh', 0), (9, 'Pablo Picasso', 0), (9, 'Leonardo da Vinci', 1), (9, 'Claude Monet', 0),
-        (10, 'H2O', 1), (10, 'CO2', 0), (10, 'O2', 0), (10, 'N2', 0);
+    // Insert sample questions and answers
+    const char* insertSampleSQL = R"(
+        INSERT INTO Questions (question, correctAnswerIndex) VALUES
+        ('What is the capital of France?', 0),
+        ('Which planet is known as the Red Planet?', 1),
+        ('What is 2 + 2?', 1),
+        ('What is the largest mammal?', 1),
+        ('Who wrote "Hamlet"?', 1),
+        ('What is the speed of light?', 0),
+        ('Which ocean is the largest?', 2),
+        ('How many continents are there?', 2),
+        ('Who painted the Mona Lisa?', 2),
+        ('What is the chemical symbol for water?', 0);
+        
+        INSERT INTO Answers (question_id, answerIndex, answerText) VALUES
+        (1, 0, 'Paris'), (1, 1, 'London'), (1, 2, 'Berlin'), (1, 3, 'Madrid'),
+        (2, 0, 'Earth'), (2, 1, 'Mars'), (2, 2, 'Jupiter'), (2, 3, 'Saturn'),
+        (3, 0, '3'), (3, 1, '4'), (3, 2, '5'), (3, 3, '6'),
+        (4, 0, 'Elephant'), (4, 1, 'Blue Whale'), (4, 2, 'Giraffe'), (4, 3, 'Shark'),
+        (5, 0, 'Charles Dickens'), (5, 1, 'William Shakespeare'), (5, 2, 'J.K. Rowling'), (5, 3, 'Mark Twain'),
+        (6, 0, '299,792,458 m/s'), (6, 1, '300,000 km/s'), (6, 2, '150,000 km/s'), (6, 3, '100,000 m/s'),
+        (7, 0, 'Atlantic'), (7, 1, 'Indian'), (7, 2, 'Pacific'), (7, 3, 'Arctic'),
+        (8, 0, '5'), (8, 1, '6'), (8, 2, '7'), (8, 3, '8'),
+        (9, 0, 'Vincent van Gogh'), (9, 1, 'Pablo Picasso'), (9, 2, 'Leonardo da Vinci'), (9, 3, 'Claude Monet'),
+        (10, 0, 'H2O'), (10, 1, 'CO2'), (10, 2, 'O2'), (10, 3, 'N2');
     )";
 
-    exit = sqlite3_exec(db, insertDataSQL, nullptr, nullptr, &errMsg);
+    exit = sqlite3_exec(db, insertSampleSQL, nullptr, nullptr, &errMsg);
     if (exit != SQLITE_OK)
     {
         std::string error = errMsg;
         sqlite3_free(errMsg);
-        throw std::runtime_error("Failed to insert sample questions and answers: " + error);
+        throw std::runtime_error("Failed to insert sample questions/answers: " + error);
     }
 
     return true;
 }
+
 
 bool sqliteDataBase::close()
 {
