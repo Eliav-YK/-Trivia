@@ -52,6 +52,15 @@ bool sqliteDataBase::open()
             score INTEGER DEFAULT 0,
             FOREIGN KEY(username) REFERENCES Users(username)
         );
+        CREATE TABLE IF NOT EXISTS GameSummary (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            correctAnswers INTEGER NOT NULL,
+            wrongAnswers INTEGER NOT NULL,
+            averageAnswerTime REAL NOT NULL,
+            totalAnswers INTEGER NOT NULL,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+
     )";
 
     char* errMsg = nullptr;
@@ -371,4 +380,34 @@ std::vector<LoggedUser> sqliteDataBase::getHighScores()
 
     sqlite3_finalize(stmt);
     return topPlayers;
+}
+int sqliteDataBase::submitgamestats(GameData gameresult)
+{
+    if (!db) return FAILLURE;
+
+    int totalAnswers = gameresult.correctAnswerCount + gameresult.WrongAnswerCount;
+    if (totalAnswers == 0) return FAILLURE;
+
+    float avgTime = static_cast<float>(gameresult.AverangeAnswerTime);
+
+    sqlite3_stmt* stmt = nullptr;
+
+    std::string insertSQL = R"(
+        INSERT INTO GameSummary 
+            (correctAnswers, wrongAnswers, averageAnswerTime, totalAnswers, timestamp)
+        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP);
+    )";
+
+    int rc = sqlite3_prepare_v2(db, insertSQL.c_str(), -1, &stmt, nullptr);
+    if (rc != SQLITE_OK) return FAILLURE;
+
+    sqlite3_bind_int(stmt, 1, gameresult.correctAnswerCount);
+    sqlite3_bind_int(stmt, 2, gameresult.WrongAnswerCount);
+    sqlite3_bind_double(stmt, 3, avgTime);
+    sqlite3_bind_int(stmt, 4, totalAnswers);
+
+    rc = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+
+    return rc == SQLITE_DONE ? SUCSSES : FAILLURE;
 }
