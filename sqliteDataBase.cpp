@@ -13,6 +13,7 @@ sqliteDataBase::~sqliteDataBase()
 {
     close();
 }
+
 bool sqliteDataBase::open()
 {
     int exit = sqlite3_open("TriviaDB.sqlite", &db);
@@ -30,12 +31,15 @@ bool sqliteDataBase::open()
 
         CREATE TABLE IF NOT EXISTS Questions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            question TEXT NOT NULL,
-            answer1 TEXT NOT NULL,
-            answer2 TEXT NOT NULL,
-            answer3 TEXT NOT NULL,
-            answer4 TEXT NOT NULL,
-            correctAnswerIndex INTEGER NOT NULL
+            question TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS Answers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            question_id INTEGER NOT NULL,
+            answer TEXT NOT NULL,
+            is_correct INTEGER NOT NULL CHECK(is_correct IN (0, 1)),
+            FOREIGN KEY(question_id) REFERENCES Questions(id)
         );
     )";
 
@@ -49,27 +53,38 @@ bool sqliteDataBase::open()
         throw std::runtime_error("Failed to create tables: " + error);
     }
 
-    const char* insertQuestionsSQL = R"(
-        INSERT INTO Questions (question, answer1, answer2, answer3, answer4, correctAnswerIndex) 
-        VALUES
-        ('What is the capital of France?', 'Paris', 'London', 'Berlin', 'Madrid', 1),
-        ('Which planet is known as the Red Planet?', 'Earth', 'Mars', 'Jupiter', 'Saturn', 2),
-        ('What is 2 + 2?', '3', '4', '5', '6', 2),
-        ('What is the largest mammal?', 'Elephant', 'Blue Whale', 'Giraffe', 'Shark', 2),
-        ('Who wrote "Hamlet"?', 'Charles Dickens', 'William Shakespeare', 'J.K. Rowling', 'Mark Twain', 2),
-        ('What is the speed of light?', '299,792,458 m/s', '300,000 km/s', '150,000 km/s', '100,000 m/s', 1),
-        ('Which ocean is the largest?', 'Atlantic', 'Indian', 'Pacific', 'Arctic', 3),
-        ('How many continents are there?', '5', '6', '7', '8', 3),
-        ('Who painted the Mona Lisa?', 'Vincent van Gogh', 'Pablo Picasso', 'Leonardo da Vinci', 'Claude Monet', 3),
-        ('What is the chemical symbol for water?', 'H2O', 'CO2', 'O2', 'N2', 1);
+    const char* insertDataSQL = R"(
+        INSERT INTO Questions (question) VALUES
+        ('What is the capital of France?'),
+        ('Which planet is known as the Red Planet?'),
+        ('What is 2 + 2?'),
+        ('What is the largest mammal?'),
+        ('Who wrote "Hamlet"?'),
+        ('What is the speed of light?'),
+        ('Which ocean is the largest?'),
+        ('How many continents are there?'),
+        ('Who painted the Mona Lisa?'),
+        ('What is the chemical symbol for water?');
+
+        INSERT INTO Answers (question_id, answer, is_correct) VALUES
+        (1, 'Paris', 1), (1, 'London', 0), (1, 'Berlin', 0), (1, 'Madrid', 0),
+        (2, 'Earth', 0), (2, 'Mars', 1), (2, 'Jupiter', 0), (2, 'Saturn', 0),
+        (3, '3', 0), (3, '4', 1), (3, '5', 0), (3, '6', 0),
+        (4, 'Elephant', 0), (4, 'Blue Whale', 1), (4, 'Giraffe', 0), (4, 'Shark', 0),
+        (5, 'Charles Dickens', 0), (5, 'William Shakespeare', 1), (5, 'J.K. Rowling', 0), (5, 'Mark Twain', 0),
+        (6, '299,792,458 m/s', 1), (6, '300,000 km/s', 0), (6, '150,000 km/s', 0), (6, '100,000 m/s', 0),
+        (7, 'Atlantic', 0), (7, 'Indian', 0), (7, 'Pacific', 1), (7, 'Arctic', 0),
+        (8, '5', 0), (8, '6', 0), (8, '7', 1), (8, '8', 0),
+        (9, 'Vincent van Gogh', 0), (9, 'Pablo Picasso', 0), (9, 'Leonardo da Vinci', 1), (9, 'Claude Monet', 0),
+        (10, 'H2O', 1), (10, 'CO2', 0), (10, 'O2', 0), (10, 'N2', 0);
     )";
 
-    exit = sqlite3_exec(db, insertQuestionsSQL, nullptr, nullptr, &errMsg);
+    exit = sqlite3_exec(db, insertDataSQL, nullptr, nullptr, &errMsg);
     if (exit != SQLITE_OK)
     {
         std::string error = errMsg;
         sqlite3_free(errMsg);
-        throw std::runtime_error("Failed to insert sample questions: " + error);
+        throw std::runtime_error("Failed to insert sample questions and answers: " + error);
     }
 
     return true;
@@ -180,41 +195,67 @@ int sqliteDataBase::addNewUser(std::string& username, std::string& mail, std::st
     return SUCSSES;
 }
 
-
 std::list<Question> sqliteDataBase::getQuestions(int amount)
 {
     std::list<Question> questions;
-    const char* sql = "SELECT question, answer1, answer2, answer3, answer4, correctAnswerIndex FROM Questions ORDER BY RANDOM() LIMIT ?;";
-    sqlite3_stmt* stmt;
+    const char* sqlQuestions = "SELECT id, question FROM Questions ORDER BY RANDOM() LIMIT ?;";
+    sqlite3_stmt* stmtQ;
 
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+    if (sqlite3_prepare_v2(db, sqlQuestions, -1, &stmtQ, nullptr) != SQLITE_OK)
     {
         throw std::runtime_error("Failed to prepare getQuestions: " + std::string(sqlite3_errmsg(db)));
     }
 
-    if (sqlite3_bind_int(stmt, 1, amount) != SQLITE_OK)
+    if (sqlite3_bind_int(stmtQ, 1, amount) != SQLITE_OK)
     {
-        sqlite3_finalize(stmt);
+        sqlite3_finalize(stmtQ);
         throw std::runtime_error("Failed to bind amount: " + std::string(sqlite3_errmsg(db)));
     }
 
-    while (sqlite3_step(stmt) == SQLITE_ROW)
+    while (sqlite3_step(stmtQ) == SQLITE_ROW)
     {
-        std::string questionText = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        std::vector<std::string> answers = {
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4))
-        };
-        unsigned int correctIndex = sqlite3_column_int(stmt, 5);
+        int questionId = sqlite3_column_int(stmtQ, 0);
+        std::string questionText = reinterpret_cast<const char*>(sqlite3_column_text(stmtQ, 1));
+
+        const char* sqlAnswers = "SELECT answer, is_correct FROM Answers WHERE question_id = ?;";
+        sqlite3_stmt* stmtA;
+        if (sqlite3_prepare_v2(db, sqlAnswers, -1, &stmtA, nullptr) != SQLITE_OK)
+        {
+            sqlite3_finalize(stmtQ);
+            throw std::runtime_error("Failed to prepare getAnswers: " + std::string(sqlite3_errmsg(db)));
+        }
+
+        if (sqlite3_bind_int(stmtA, 1, questionId) != SQLITE_OK)
+        {
+            sqlite3_finalize(stmtA);
+            sqlite3_finalize(stmtQ);
+            throw std::runtime_error("Failed to bind question ID: " + std::string(sqlite3_errmsg(db)));
+        }
+
+        std::vector<std::string> answers;
+        unsigned int correctIndex = 0;
+        int index = 0;
+
+        while (sqlite3_step(stmtA) == SQLITE_ROW)
+        {
+            std::string ans = reinterpret_cast<const char*>(sqlite3_column_text(stmtA, 0));
+            bool isCorrect = sqlite3_column_int(stmtA, 1) == 1;
+            answers.push_back(ans);
+            if (isCorrect)
+                correctIndex = index;
+            ++index;
+        }
+
+        sqlite3_finalize(stmtA);
 
         questions.emplace_back(questionText, answers, correctIndex);
     }
 
-    sqlite3_finalize(stmt);
+    sqlite3_finalize(stmtQ);
     return questions;
 }
+
+// Everything below here is unchanged from your original code
 
 float sqliteDataBase::getplayeravargeAnswerTime(std::string name)
 {
