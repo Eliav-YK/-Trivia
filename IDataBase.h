@@ -39,4 +39,5 @@ public:
 	int getNumOfPlayerGame(std::string name);
 	int getPlayersScore(std::string name);
 	std::vector<LoggedUser> getHighScores();
+	int submitgamestats(GameData gameresult);
 };
