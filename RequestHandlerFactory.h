@@ -8,6 +8,8 @@
 #include "StatisticsManager.h"
 #include "RoomMemberRequestHandler.h"
 #include "RoomAdminRequestHandller.h"
+#include "GameRequestHandler.h"
+class GameRequestHandler;
 class RoomadminReuqestHandler;
 class RoomMemberRequestHandler;
 class MenuRequestHandler;
@@ -22,6 +24,7 @@ public:
 	RoomManager& getRoomManager();
     RoomMemberRequestHandler* createRoomMemberRequestHandler(LoggedUser user, Room& room);
     RoomAdminRequestHandller* createRoomAdminRequestHandler(LoggedUser user, Room& room);
+    GameRequestHandler* createGameRequestHandler();
 private:
     IDataBase* m_database;
     LoginManager m_loginManager;

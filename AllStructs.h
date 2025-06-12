@@ -27,7 +27,9 @@ class Room;
 #define REQUEST_GET_ROOM_STATE 142
 #define REQUEST_CLOSE_ROOM 159
 #define REQUEST_START_GAME 909
-
+#define REQUEST_GET_GAME_RESULTS 162
+#define REQUEST_SUBMIT_ANSWER 161
+#define REQUEST_GET_QUESTION 160
 
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
@@ -259,9 +261,9 @@ struct GetQuestionResponse
 {
 	unsigned int status;
 	std::string question;
-	std::vector<std::string> answers;
+	std::map<unsigned int, std::string> answers;
 };
-struct SubmitAnswerRequest
+struct SubmitAnswerReq
 {
 	unsigned int answer_id;
 	long time_to_answer;
