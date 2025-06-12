@@ -268,7 +268,6 @@ std::list<Question> sqliteDataBase::getQuestions(int amount)
     return questions;
 }
 
-// Everything below here is unchanged from your original code
 
 float sqliteDataBase::getplayeravargeAnswerTime(std::string name)
 {
