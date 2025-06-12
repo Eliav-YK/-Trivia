@@ -22,4 +22,8 @@ public:
     static std::vector<unsigned char> serializeResponse(const StartGameResponse& response);
     static std::vector<unsigned char> serializeResponse(const GetRoomStateResponse& response);
     static std::vector<unsigned char> serializeResponse(const LeaveRoomResponse& response);
+    static std::vector<unsigned char> serializeResponse(const SubmitAnswerResponse& response);
+    static std::vector<unsigned char> serializeResponse(const LeaveGameResponse& response);
+    static std::vector<unsigned char> serializeResponse(const GetGameResultsResponse& response);
+    static std::vector<unsigned char> serializeResponse(const GetQuestionResponse& response);
 };

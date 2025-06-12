@@ -40,6 +40,10 @@ class Room;
 #define RESPOND_START_GAME 322
 #define RESPOND_GET_ROOM_STATE 323
 #define RESPOND_LEAVE_ROOM 324
+#define RESPOND_SUBMIT_ANSWER 325
+#define RESPOND_GET_GAME_RESULTS 326
+#define RESPOND_GET_QUESTION 327
+
 class IRequestHandler;
 struct RequestInfo
 {
@@ -229,4 +233,36 @@ struct GetRoomStateResponse
 	std::vector<std::string> players;
 	unsigned int AnswerCount;
 	unsigned int answerTimeOut;
+};
+struct SubmitAnswerResponse
+{
+	unsigned int status;
+};
+struct LeaveGameResponse
+{
+	unsigned int status;
+};
+struct PlayerResults
+{
+	std::string Username;
+	unsigned int CorrectAnswersCount;
+	unsigned int WrongAnswerCount;
+	float averageAnswerTime;
+};
+
+struct GetGameResultsResponse
+{
+	unsigned int status;
+	std::vector<PlayerResults> results;
+};
+struct GetQuestionResponse
+{
+	unsigned int status;
+	std::string question;
+	std::vector<std::string> answers;
+};
+struct SubmitAnswerRequest
+{
+	unsigned int answer_id;
+	long time_to_answer;
 };

@@ -92,3 +92,13 @@ SignoutRequest JsonRequestPacketDeserializer::deserializeSignoutRequest(const Re
     r.username = j["username"].get<std::string>(); 
     return r;
 }
+SubmitAnswerRequest JsonRequestPacketDeserializer::deserializeSubmitAnswerRequest(const std::vector<unsigned char>& buffer)
+{
+    SubmitAnswerRequest req;
+    std::string jsonStr(buffer.begin(), buffer.end());
+    json j = json::parse(jsonStr);
+    req.answer_id = j["answer_id"];
+    req.time_to_answer = j["time_to_answer"];
+
+    return req;
+}
