@@ -1,16 +1,17 @@
 #include <iostream>
-#include "AllStructs.h"
 #include <string>
+#include <map>
 #include <vector>
 class Question
 {
 private:
 	std::string m_question;
 	std::vector<std::string> m_possibleAnswers;
+	int m_correctAnswerIndex;
 public:
-	std::string getPossibleAnswers();
-	std::vector<std::string> getQuestion();
+	std::map<unsigned int, std::string> getPossibleAnswers();
+	std::string getQuestion();
 	int getCorrectAnswerId();
-
+	Question(std::string question, std::vector<std::string> possibleAnswers, int correctIndex);
 
 };

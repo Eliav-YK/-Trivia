@@ -391,23 +391,23 @@ int sqliteDataBase::submitgamestats(GameData gameresult)
     float avgTime = static_cast<float>(gameresult.AverangeAnswerTime);
 
     sqlite3_stmt* stmt = nullptr;
+    int rc;
 
-    std::string insertSQL = R"(
-        INSERT INTO GameSummary 
-            (correctAnswers, wrongAnswers, averageAnswerTime, totalAnswers, timestamp)
-        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP);
+    std::string insertGameSQL = R"(
+        INSERT INTO GameSummary (correctAnswers, wrongAnswers, averageAnswerTime, totalAnswers)
+        VALUES (?, ?, ?, ?, ?);
     )";
 
-    int rc = sqlite3_prepare_v2(db, insertSQL.c_str(), -1, &stmt, nullptr);
+    rc = sqlite3_prepare_v2(db, insertGameSQL.c_str(), -1, &stmt, nullptr);
     if (rc != SQLITE_OK) return FAILLURE;
 
-    sqlite3_bind_int(stmt, 1, gameresult.correctAnswerCount);
-    sqlite3_bind_int(stmt, 2, gameresult.WrongAnswerCount);
-    sqlite3_bind_double(stmt, 3, avgTime);
-    sqlite3_bind_int(stmt, 4, totalAnswers);
+    sqlite3_bind_int(stmt, 2, gameresult.correctAnswerCount);
+    sqlite3_bind_int(stmt, 3, gameresult.WrongAnswerCount);
+    sqlite3_bind_double(stmt, 4, avgTime);
+    sqlite3_bind_int(stmt, 5, totalAnswers);
 
     rc = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return rc == SQLITE_DONE ? SUCSSES : FAILLURE;
+    return (rc == SQLITE_DONE) ? SUCSSES : FAILLURE;
 }

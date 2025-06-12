@@ -4,11 +4,13 @@
 #include "AllStructs.h"
 #include "LoginManager.h"
 #include <string>
+#include "Game.h"
 #include "LoginRequestHandler.h"
 #include "StatisticsManager.h"
 #include "RoomMemberRequestHandler.h"
 #include "RoomAdminRequestHandller.h"
 #include "GameRequestHandler.h"
+#include "GameManager.h"
 class GameRequestHandler;
 class RoomadminReuqestHandler;
 class RoomMemberRequestHandler;
@@ -24,7 +26,7 @@ public:
 	RoomManager& getRoomManager();
     RoomMemberRequestHandler* createRoomMemberRequestHandler(LoggedUser user, Room& room);
     RoomAdminRequestHandller* createRoomAdminRequestHandler(LoggedUser user, Room& room);
-    GameRequestHandler* createGameRequestHandler();
+    GameRequestHandler* createGameRequestHandler(Game& game, LoggedUser user, GameManager& gameMamangement);
 private:
     IDataBase* m_database;
     LoginManager m_loginManager;

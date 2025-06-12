@@ -3,6 +3,7 @@
 #include <string>
 #include <vector> 
 #include "Question.h"
+#include <map>
 class Room;
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0

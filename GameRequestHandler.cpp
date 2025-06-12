@@ -45,6 +45,8 @@ RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName()); 
     result.username = m_user.getUserName();
+    return result;
+
 
 }
 /*
@@ -55,33 +57,41 @@ RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
 {
     int status = 1;
-    std::string question = m_gameManager.getQuestion();//to do 
+    std::string question = m_game.getQuestionForUser(m_user).getQuestion();
     if (question == "")
         status = 0;
-    std::map <unsigned int, std::string> answers = m_gameManager.getAnswers();//todo
+    Question A = m_game.getQuestionForUser(m_user);
+    std::map <unsigned int, std::string> answers = A.getPossibleAnswers();
+    
+    
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetQuestionResponse{ 1, question ,answers });
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
     result.username = m_user.getUserName();
+    return result;
+
 }
 RequestResult GameRequestHandler::SubmitAnswerRequest(RequestInfo& requestInfo)
 {
     SubmitAnswerReq req = JsonRequestPacketDeserializer::deserializeSubmitAnswerRequest(requestInfo.buffer);
 
-    m_gameManager.submitAnswer(req);//todo
+    m_game.submitAnswer(this->m_user,req.answer_id,req.time_to_answer);
     RequestResult result;
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(SubmitAnswerResponse{ 1 });
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
     result.username = m_user.getUserName();
+    return result;
 }
 RequestResult GameRequestHandler::GetGameResultRequest(RequestInfo& requestInfo)
 {
-    std::vector<PlayerResults> results = m_gameManager.getGameResults();//todo
+    std::vector<PlayerResults> results = m_game.getPlayerResultat();
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetGameResultsResponse{ 1 ,results }); 
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
     result.username = m_user.getUserName();
+    return result;
+
 }

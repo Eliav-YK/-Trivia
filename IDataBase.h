@@ -5,7 +5,6 @@
 #include <vector>
 #include "AllStructs.h"
 #include "LoggedUser.h"
-#include "Question.h"
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
 #define SUCSSES 0
