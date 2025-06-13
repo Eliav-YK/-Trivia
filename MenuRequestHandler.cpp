@@ -12,6 +12,7 @@ bool MenuRequestHandler::isRequestRelevant(RequestInfo& requestInfo)
            requestInfo.id == REQUEST_GET_PLAYERS_IN_ROOM ||
            requestInfo.id == REQUEST_JOIN_ROOM ||
            requestInfo.id == REQUEST_HIGH_SCORE ||
+           requestInfo.id == REQUEST_START_GAME ||
            requestInfo.id == REQUEST_LOGOUT;
 }
 
@@ -26,6 +27,7 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
         case REQUEST_HIGH_SCORE: return getStatistics(requestInfo);
         case REQUEST_HIGH_SCORES: return getTopPlayers(requestInfo);
 		case REQUEST_LOGOUT: return signout(requestInfo);
+        case REQUEST_START_GAME: return createRoom(requestInfo);
 
         default: return { "", nullptr, this->m_username.getUserName() };
     }
@@ -33,7 +35,14 @@ RequestResult MenuRequestHandler::handleRequest(RequestInfo& requestInfo)
 
 RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 {
+    std::cout << "[DEBUG] Entered createRoom()" << std::endl;
+
     CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(requestInfo.buffer);
+
+    std::cout << "[DEBUG] Deserialized request - roomName: " << req.roomName
+        << ", maxUsers: " << req.maxUsers
+        << ", questionCount: " << req.questionCount
+        << ", answerTimeout: " << req.answerTimeout << std::endl;
 
     RoomData data;
     data.name = req.roomName;
@@ -46,26 +55,43 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 
     try
     {
+        std::cout << "[DEBUG] Calling createRoom..." << std::endl;
         m_handlerFactory->getRoomManager().createRoom(LoggedUser(this->m_username.getUserName()), &data);
+        std::cout << "[DEBUG] Room created successfully" << std::endl;
 
         response.status = SUCCESS;
 
-        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(data.id + 1);
+        int newRoomId = data.id + 1;  // assuming IDs start at 0 and autoincrement
+        std::cout << "[DEBUG] Attempting to get room by ID: " << newRoomId << std::endl;
+
+        Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(newRoomId);
+        std::cout << "[DEBUG] Got room: " << createdRoom.getRoomData().name << std::endl;
+
+        std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
+        IRequestHandler* nextHandler = m_handlerFactory->createRoomAdminRequestHandler(m_username, createdRoom);
+
+        std::cout << "[DEBUG] Returning new RoomAdminRequestHandler" << std::endl;
+
+        return {
+            std::string(buffer.begin(), buffer.end()),
+            nextHandler,
+            this->m_username.getUserName()
+        };
     }
     catch (const std::exception& e)
     {
-        std::cerr << "Error in createRoom: " << e.what() << std::endl;
+        std::cerr << "[ERROR] Exception in createRoom: " << e.what() << std::endl;
         response.status = FAILURE;
-    }
+        std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
 
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
-    IRequestHandler* nextHandler = (IRequestHandler*)m_handlerFactory->createRoomAdminRequestHandler(m_username, m_handlerFactory->getRoomManager().getRoomById(data.id + 1));
-    return {
-        std::string(buffer.begin(), buffer.end()),
-        nextHandler,
-        this->m_username.getUserName()
-    };
+        return {
+            std::string(buffer.begin(), buffer.end()),
+            nullptr,
+            this->m_username.getUserName()
+        };
+    }
 }
+
 
 
 

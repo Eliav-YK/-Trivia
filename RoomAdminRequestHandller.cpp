@@ -46,14 +46,15 @@ RequestResult RoomAdminRequestHandller::closeRoom(RequestInfo requestInfo)
 
 RequestResult RoomAdminRequestHandller::StartGame(RequestInfo requestInfo)
 {
-    
-    m_Room.activateRoom();
 
-    std::string response =  "success";
-    std::vector<unsigned char> buffer(response.begin(), response.end());
-
-    return { std::string(buffer.begin(), buffer.end()), nullptr, m_User.getUserName() };
+    return {
+        std::string(buffer.begin(), buffer.end()),
+        m_RequestHandllerFactory->createGameRequestHandler(game),
+        m_User.getUserName()
+    };
 }
+
+
 
 RequestResult RoomAdminRequestHandller::getRoomState(RequestInfo requestInfo)
     {

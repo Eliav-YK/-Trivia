@@ -11,7 +11,6 @@ class Room;
 #define RESPOND_LOGIN 51
 #define RESPOND_SIGNUP 50
 #define RESPOND_ERROR 55
-#define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 
 #define FAILURE 0x01 
 #define REQUEST_LOGIN 114
@@ -31,6 +30,7 @@ class Room;
 #define REQUEST_GET_GAME_RESULTS 162
 #define REQUEST_SUBMIT_ANSWER 161
 #define REQUEST_GET_QUESTION 160
+#define REQUEST_START_TRIVIA 512
 
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
@@ -221,7 +221,7 @@ struct CloseRoomResponse
 
 struct StartGameResponse
 {
-	unsigned int status;
+	std::string  status;
 };
 
 struct LeaveRoomResponse

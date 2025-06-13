@@ -200,7 +200,7 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
         { "get_user_stats", REQUEST_HIGH_SCORE},
         { "leave_room",REQUEST_LEAVE_ROOM},
         {"close_room", REQUEST_CLOSE_ROOM},
-        {"start_room", REQUEST_START_GAME}
+        {"start_game", REQUEST_START_GAME},
     };
 
     auto it = typeToId.find(type);

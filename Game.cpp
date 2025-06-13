@@ -60,7 +60,6 @@ int Game::getId()
 {
     return m_gameId;
 }
-#include "Game.h"
 
 std::vector<PlayerResults> Game::getPlayerResultat()
 {

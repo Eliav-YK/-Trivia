@@ -40,3 +40,7 @@ GameRequestHandler* RequestHandlerFactory::createGameRequestHandler(Game& game, 
 {
     return new GameRequestHandler(*this, gameMamangement, game, user);
 }
+sqliteDataBase* RequestHandlerFactory::getDataBase()
+{
+    return this->m_database;
+}
