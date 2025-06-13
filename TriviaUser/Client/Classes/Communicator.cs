@@ -240,6 +240,16 @@ namespace Client
             CloseRoom l = JsonConvert.DeserializeObject<CloseRoom>(recvmsg);
             return l.status;
         }
+        public string StartGameRequest(string Information)
+        {
+            byte[] messageSent = Encoding.ASCII.GetBytes(Information);
+            int byteSent = sender.Send(messageSent);
+            byte[] messageReceived = new byte[1024];
+            int byteRecv = sender.Receive(messageReceived);
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+            StartGame l = JsonConvert.DeserializeObject<StartGame>(recvmsg); 
+            return l.status;
+        }
         public string GetGameResults(string Information)
         {
             byte[] messageSent = Encoding.ASCII.GetBytes(Information);
@@ -286,5 +296,7 @@ namespace Client
             string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
+        
+
     }
 }

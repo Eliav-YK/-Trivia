@@ -4,7 +4,7 @@
 #include "RoomMemberRequestHandler.h"
 
 RequestHandlerFactory::RequestHandlerFactory(sqliteDataBase* db, RoomManager& roomManager)
-    : m_database(db), m_loginManager(db), m_RoomManager(roomManager), m_Stats() {}
+    : m_database(db), m_loginManager(db), m_RoomManager(roomManager), m_Stats() , m_gameManager(db){}
 
 LoginRequestHandler* RequestHandlerFactory::createLoginRequestHandler()
 {
@@ -43,4 +43,8 @@ GameRequestHandler* RequestHandlerFactory::createGameRequestHandler(Game& game, 
 sqliteDataBase* RequestHandlerFactory::getDataBase()
 {
     return this->m_database;
+}
+GameManager& RequestHandlerFactory::getGameManager()
+{
+	return m_gameManager;
 }

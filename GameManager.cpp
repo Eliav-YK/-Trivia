@@ -12,11 +12,18 @@ Game GameManager::CreateRoom(Room room)
     std::list<Question> questionList = m_database->getQuestions(room.getRoomData().NumOfQuestions);
     std::vector<Question> questionVector(questionList.begin(), questionList.end());
     std::map<LoggedUser, GameData> players;
+    std::vector<LoggedUser> users = room.getAllUsers();
+    for (const LoggedUser& user : users)
+    {
+        players[user] = GameData();
+    }
+
     Game newGame(gameId, questionVector, players);
     m_games.push_back(newGame);
 
     return newGame;
 }
+
 
 
 void GameManager::deleteGame(int GameId)

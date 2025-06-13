@@ -5,6 +5,7 @@ Question::Question(std::string question, std::vector<std::string> possibleAnswer
 	m_possibleAnswers = possibleAnswers;
     m_correctAnswerIndex = correctIndex;
 }
+Question::Question() : m_question(""), m_possibleAnswers({}), m_correctAnswerIndex(0) {} 
 std::map<unsigned int, std::string> Question::getPossibleAnswers()
 {
     std::map<unsigned int, std::string> answersMap;

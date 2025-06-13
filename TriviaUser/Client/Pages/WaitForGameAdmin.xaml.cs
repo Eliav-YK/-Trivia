@@ -131,7 +131,7 @@ namespace Client
             {
                 type = "start_game"
             };
-            string response = CurrentClient.GetCommunicator().CloseRoomRequest(Newtonsoft.Json.JsonConvert.SerializeObject(request, new Newtonsoft.Json.JsonSerializerSettings
+            string response = CurrentClient.GetCommunicator().StartGameRequest(Newtonsoft.Json.JsonConvert.SerializeObject(request, new Newtonsoft.Json.JsonSerializerSettings
             {
                 NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
                 Formatting = Newtonsoft.Json.Formatting.None

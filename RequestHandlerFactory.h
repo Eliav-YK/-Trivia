@@ -24,6 +24,7 @@ public:
     MenuRequestHandler* createMenuRequestHandler(const std::string& username);
     LoginManager& getLoginManager();
 	RoomManager& getRoomManager();
+    GameManager& getGameManager();
     sqliteDataBase* getDataBase();
     RoomMemberRequestHandler* createRoomMemberRequestHandler(LoggedUser user, Room& room);
     RoomAdminRequestHandller* createRoomAdminRequestHandler(LoggedUser user, Room& room);
@@ -33,4 +34,5 @@ private:
     LoginManager m_loginManager;
     RoomManager m_RoomManager;
     StatisticsManager m_Stats;
+    GameManager m_gameManager; 
 };

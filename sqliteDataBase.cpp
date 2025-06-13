@@ -239,7 +239,7 @@ std::list<Question> sqliteDataBase::getQuestions(int amount)
         int questionId = sqlite3_column_int(stmtQ, 0);
         std::string questionText = reinterpret_cast<const char*>(sqlite3_column_text(stmtQ, 1));
 
-        const char* sqlAnswers = "SELECT answer, is_correct FROM Answers WHERE question_id = ?;";
+        const char* sqlAnswers = "SELECT answerIndex, answerText FROM Answers WHERE question_id = ?;";
         sqlite3_stmt* stmtA;
         if (sqlite3_prepare_v2(db, sqlAnswers, -1, &stmtA, nullptr) != SQLITE_OK)
         {
@@ -260,13 +260,13 @@ std::list<Question> sqliteDataBase::getQuestions(int amount)
 
         while (sqlite3_step(stmtA) == SQLITE_ROW)
         {
-            std::string ans = reinterpret_cast<const char*>(sqlite3_column_text(stmtA, 0));
-            bool isCorrect = sqlite3_column_int(stmtA, 1) == 1;
+            std::string ans = reinterpret_cast<const char*>(sqlite3_column_text(stmtA, 1));
+            int answerIndex = sqlite3_column_int(stmtA, 0);
             answers.push_back(ans);
-            if (isCorrect)
-                correctIndex = index;
-            ++index;
+            if (answerIndex == 0)
+                correctIndex = answers.size() - 1;
         }
+
 
         sqlite3_finalize(stmtA);
 

@@ -13,5 +13,5 @@ public:
 	std::string getQuestion();
 	int getCorrectAnswerId();
 	Question(std::string question, std::vector<std::string> possibleAnswers, int correctIndex);
-
+	Question();
 };

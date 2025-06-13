@@ -1,19 +1,32 @@
 #include "Game.h"
-Question Game::getQuestionForUser(LoggedUser User)
+Question Game::getQuestionForUser(LoggedUser user)
 {
-    int index = 0;
-    auto it = m_players.find(User);
-    GameData& data = it->second;
-    for (auto i = m_questions.begin(); i != m_questions.end(); ++i)
+    GameData& data = m_players[user];
+    if (data.currentQuestion.getQuestion().empty())
     {
-        if (i->getQuestion() == data.currentQuestion.getQuestion())
-        {
-            data.currentQuestion = m_questions[index];
-            return m_questions[index];
-        }
-        index++;
+        data.currentQuestion = m_questions[0];
+        return data.currentQuestion;
     }
+
+    for (size_t i = 0; i < m_questions.size(); ++i)
+    {
+        if (m_questions[i].getQuestion() == data.currentQuestion.getQuestion())
+        {
+            if (i + 1 < m_questions.size())
+            {
+                data.currentQuestion = m_questions[i + 1];
+                return data.currentQuestion;
+            }
+            else
+            {
+                return data.currentQuestion;
+            }
+        }
+    }
+    data.currentQuestion = m_questions[0];
+    return data.currentQuestion;
 }
+
 unsigned int Game::submitAnswer(const LoggedUser& user, unsigned int answerId, const int timeToAnswer)
 {
     unsigned int result = 0;
@@ -51,11 +64,9 @@ void Game::submitGameToDB(GameData data)
     db.submitgamestats(data);
 }
 Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players)
-{
-	this->m_gameId = gameid;
-	this->m_questions = Questions;
-	this->m_players = players;
-}
+    : m_gameId(gameid), m_questions(Questions), m_players(players)
+{}
+
 int Game::getId()
 {
     return m_gameId;

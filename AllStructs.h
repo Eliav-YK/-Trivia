@@ -208,6 +208,7 @@ struct GameData
 	unsigned int correctAnswerCount;
 	unsigned int WrongAnswerCount;
 	unsigned int AverangeAnswerTime;
+	GameData() : currentQuestion(Question()), correctAnswerCount(0), WrongAnswerCount(0), AverangeAnswerTime(0) {} 
 };
 struct HighScoresListResponse
 {
