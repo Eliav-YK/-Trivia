@@ -48,7 +48,8 @@ RequestResult RoomAdminRequestHandller::StartGame(RequestInfo requestInfo)
 {
     m_Room.activateRoom();
 
-    Game game = m_RequestHandllerFactory->getGameManager().CreateRoom(m_Room);
+    Game& game = m_RequestHandllerFactory->getGameManager().CreateRoom(m_Room);
+
 
     StartGameResponse response;
     response.status = "start_game: success";

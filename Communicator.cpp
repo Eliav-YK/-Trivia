@@ -157,8 +157,6 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
             handler = m_clients[user];
         }
 
-        std::cout << "[DEBUG] Current handler for user " << user << ": " << handler << std::endl;
-
         json j = json::parse(message);
         std::string type = j.value("type", "");
 

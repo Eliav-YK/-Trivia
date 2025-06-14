@@ -88,7 +88,7 @@ namespace Client
             KeyValuePair<bool, string> ret = new KeyValuePair<bool, string>(LoginServerMessage(messageReceived), l.response);
             return ret;
         }
-        public JsonQuestionAnswer GetQuestionAnswer(string Information)
+        public QuestionAnswerData GetQuestionAnswer(string Information)
         {
             Information.Replace("\n", "");
             Information.Replace("\r", "");
@@ -96,8 +96,8 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recv = ParseJsonFromResponse(messageReceived,byteRecv);
-            return (JsonConvert.DeserializeObject<JsonQuestionAnswer>(recv));
+            string recv = WaitForGameAdmin.ParseJsonFromResponse(messageReceived,byteRecv);
+            return (JsonConvert.DeserializeObject<QuestionAnswerData>(recv));
         }
         public bool LoginServerMessage(byte[] msg)
         {

@@ -89,7 +89,8 @@ namespace Client
     {
         public string Question { get; set; }
 
-        public Dictionary<string, string> Answers { get; set; }
+        public List<string> Answers { get; set; }
+        public int status { get; set; }
     }
     public class JsonRoomState
     {

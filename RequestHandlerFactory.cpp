@@ -36,7 +36,7 @@ RoomAdminRequestHandller* RequestHandlerFactory::createRoomAdminRequestHandler(L
 {
     return new RoomAdminRequestHandller(room, user, m_RoomManager, this);
 }
-GameRequestHandler* RequestHandlerFactory::createGameRequestHandler(Game& game, LoggedUser user,GameManager& gameMamangement)
+GameRequestHandler* RequestHandlerFactory::createGameRequestHandler(Game& game, LoggedUser& user,GameManager& gameMamangement)
 {
     return new GameRequestHandler(*this, gameMamangement, game, user);
 }

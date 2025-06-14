@@ -7,7 +7,7 @@
 class GameRequestHandler : public IRequestHandler
 {
 public:
-    GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser user); 
+    GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser& user); 
     bool isRequestRelevant(RequestInfo& requestInfo) override;
     RequestResult handleRequest(RequestInfo& requestInfo) override;
 

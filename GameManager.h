@@ -13,7 +13,7 @@ private:
 	std::vector<Game> m_games;
 public:
 	GameManager(sqliteDataBase* db);
-	Game CreateRoom(Room room);
+	Game& CreateRoom(Room room);
 	void deleteGame(int GameId);
 };
 

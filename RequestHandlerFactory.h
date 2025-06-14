@@ -28,7 +28,7 @@ public:
     sqliteDataBase* getDataBase();
     RoomMemberRequestHandler* createRoomMemberRequestHandler(LoggedUser user, Room& room);
     RoomAdminRequestHandller* createRoomAdminRequestHandler(LoggedUser user, Room& room);
-    GameRequestHandler* createGameRequestHandler(Game& game, LoggedUser user, GameManager& gameMamangement);
+    GameRequestHandler* createGameRequestHandler(Game& game, LoggedUser& user, GameManager& gameMamangement);
 private:
     sqliteDataBase* m_database;
     LoginManager m_loginManager;

@@ -20,7 +20,7 @@ namespace Client
     {
         public System.Diagnostics.Stopwatch watch;
         public string lastClickedAnswer;
-        public JsonQuestionAnswer qa;
+        public QuestionAnswerData qa;
         public User currClient;
         public TriviaGame(User client)
         {
@@ -40,7 +40,7 @@ namespace Client
                 Formatting = Newtonsoft.Json.Formatting.None
             }));
             watch = System.Diagnostics.Stopwatch.StartNew();
-            if (qa.Data == null)
+            if (qa.Question == null)
             {
                 JsonGlobalRequest jsonRequest = new JsonGlobalRequest
                 {
@@ -56,13 +56,13 @@ namespace Client
                 Close();
             }
 
-            if (qa.Data != null)
+            if (qa.Question != null)
             {
-                QuestionBox.Text = qa.Data.Question;
+                QuestionBox.Text = qa.Question;
                 Answer.Items.Clear();
-                foreach (KeyValuePair<string, string> entry in qa.Data.Answers)
+                foreach (string entry in qa.Answers)
                 {
-                    Answer.Items.Add(entry.Value);
+                    Answer.Items.Add(entry);
                 }
             }
         }
@@ -83,15 +83,15 @@ namespace Client
         public void SubmitAnswer()
         {
             watch.Stop();
-            foreach (KeyValuePair<string, string> entry in qa.Data.Answers)
+            foreach (string entry in qa.Answers)
             {
-                if (entry.Value.Equals(lastClickedAnswer))
+                if (entry.Equals(lastClickedAnswer))
                 {
 
                     JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
                     {
                         type = "submit_answer",
-                        answer_id = int.Parse(entry.Key),
+                        answer_id = 0,
                         time_to_answer = watch.ElapsedMilliseconds
                     };
                     string resp = currClient.GetCommunicator().SubmitAnswerRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings

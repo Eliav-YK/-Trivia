@@ -2,7 +2,7 @@
 #include "JsonRequestPacketDeserializer.h"
 #include "JsonResponsePacketSerializer.h"
 
-GameRequestHandler::GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser user)
+GameRequestHandler::GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser& user)
     : m_handlerFactory(handlerFactory), m_user(user), m_game(game), m_gameManager(gameManager)
 {
 }
@@ -49,11 +49,7 @@ RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 
 
 }
-/*
-    unsigned int status;
-	std::string question;
-	std::vector<std::string> answers;
-*/
+
 RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
 {
     int status = 1;
