@@ -15,57 +15,74 @@ using Newtonsoft.Json;
 
 namespace Client
 {
-
     public partial class TriviaGame : Window
     {
         public System.Diagnostics.Stopwatch watch;
         public string lastClickedAnswer;
         public QuestionAnswerData qa;
         public User currClient;
+
+        // Store answers with their IDs for correct answer_id submission
+        private List<(int id, string text)> rawAnswersWithIds = new List<(int id, string text)>();
+
         public TriviaGame(User client)
         {
             currClient = new User(client);
             InitializeComponent();
             initializeQA();
         }
+
         public void initializeQA()
         {
             JsonGlobalRequest request = new JsonGlobalRequest
             {
                 type = "get_question"
             };
-            qa = currClient.GetCommunicator().GetQuestionAnswer(Newtonsoft.Json.JsonConvert.SerializeObject(request, new Newtonsoft.Json.JsonSerializerSettings
+
+            // Serialize request to JSON string
+            string jsonRequest = JsonConvert.SerializeObject(request, new JsonSerializerSettings
             {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
+
+            // Call communicator which returns QuestionAnswerData object (not string)
+            qa = currClient.GetCommunicator().GetQuestionAnswer(jsonRequest);
+
             watch = System.Diagnostics.Stopwatch.StartNew();
-            if (qa.Question == null)
+
+            if (qa == null || string.IsNullOrEmpty(qa.Question))
             {
-                JsonGlobalRequest jsonRequest = new JsonGlobalRequest
+                // No question means game ended, get results
+                JsonGlobalRequest jsonRequestResults = new JsonGlobalRequest
                 {
                     type = "get_game_results"
                 };
-                string gameResult = currClient.GetCommunicator().GetGameResults(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
+
+                string jsonRequestResultsStr = JsonConvert.SerializeObject(jsonRequestResults, new JsonSerializerSettings
                 {
-                    NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                    Formatting = Newtonsoft.Json.Formatting.None
-                }));
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                });
+
+                string gameResult = currClient.GetCommunicator().GetGameResults(jsonRequestResultsStr);
                 GameScore gs = new GameScore(gameResult, currClient);
                 gs.Show();
                 Close();
+                return;
             }
 
-            if (qa.Question != null)
+            // Now populate UI with question and answers
+            QuestionBox.Text = qa.Question;
+            Answer.Items.Clear();
+            foreach (string entry in qa.Answers)
             {
-                QuestionBox.Text = qa.Question;
-                Answer.Items.Clear();
-                foreach (string entry in qa.Answers)
-                {
-                    Answer.Items.Add(entry);
-                }
+                Answer.Items.Add(entry);
             }
         }
+
+
+
         private void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             try
@@ -76,31 +93,36 @@ namespace Client
             }
             catch
             {
-
+                // Optionally log or handle exceptions
             }
         }
 
         public void SubmitAnswer()
         {
             watch.Stop();
-            foreach (string entry in qa.Answers)
-            {
-                if (entry.Equals(lastClickedAnswer))
-                {
 
-                    JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
-                    {
-                        type = "submit_answer",
-                        answer_id = 0,
-                        time_to_answer = watch.ElapsedMilliseconds
-                    };
-                    string resp = currClient.GetCommunicator().SubmitAnswerRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-                    {
-                        NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                        Formatting = Newtonsoft.Json.Formatting.None
-                    }));
-                }
+            // Find answer_id for the clicked answer text
+            var selected = rawAnswersWithIds.FirstOrDefault(x => x.text == lastClickedAnswer);
+
+            if (selected == default)
+            {
+                MessageBox.Show("Selected answer not found.");
+                return;
             }
+
+            JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
+            {
+                type = "submit_answer",
+                answer_id = selected.id,
+                time_to_answer = watch.ElapsedMilliseconds
+            };
+
+            string resp = currClient.GetCommunicator().SubmitAnswerRequest(
+                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+                {
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
         }
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
@@ -110,11 +132,12 @@ namespace Client
                 type = "back_to_menu"
             };
 
-            string resp = currClient.GetCommunicator().BackToMenuRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+            string resp = currClient.GetCommunicator().BackToMenuRequest(
+                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+                {
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
 
             if (resp.Equals("back_to_menu: success"))
             {

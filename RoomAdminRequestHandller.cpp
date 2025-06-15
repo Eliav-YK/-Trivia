@@ -58,7 +58,7 @@ RequestResult RoomAdminRequestHandller::StartGame(RequestInfo requestInfo)
 
     return {
         std::string(buffer.begin(), buffer.end()),
-        m_RequestHandllerFactory->createGameRequestHandler(game, m_User, m_RequestHandllerFactory->getGameManager()),
+        m_RequestHandllerFactory->createGameRequestHandler(game, m_User, m_RequestHandllerFactory->getGameManager(),m_RequestHandllerFactory->getDataBase()),
         m_User.getUserName()
     };
 }

@@ -19,7 +19,7 @@ Game& GameManager::CreateRoom(Room room)
         players[user] = GameData();
     }
 
-    m_games.push_back(Game(gameId, questionVector, players));
+    m_games.push_back(Game(gameId, questionVector, players,m_database));
     return m_games.back();
 }
 

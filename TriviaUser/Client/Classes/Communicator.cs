@@ -88,17 +88,40 @@ namespace Client
             KeyValuePair<bool, string> ret = new KeyValuePair<bool, string>(LoginServerMessage(messageReceived), l.response);
             return ret;
         }
-        public QuestionAnswerData GetQuestionAnswer(string Information)
+        public QuestionAnswerData GetQuestionAnswer(string information)
         {
-            Information.Replace("\n", "");
-            Information.Replace("\r", "");
-            byte[] messageSent = Encoding.ASCII.GetBytes(Information);
+            information = information.Replace("\n", "").Replace("\r", "");
+
+            byte[] messageSent = Encoding.ASCII.GetBytes(information);
             int byteSent = sender.Send(messageSent);
+
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recv = WaitForGameAdmin.ParseJsonFromResponse(messageReceived,byteRecv);
-            return (JsonConvert.DeserializeObject<QuestionAnswerData>(recv));
+
+            string recv = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+
+            int jsonStartIndex = recv.IndexOf('{');
+            if (jsonStartIndex < 0)
+            {
+                return null;
+            }
+
+            string jsonPart = recv.Substring(jsonStartIndex);
+
+            try
+            {
+                var questionAnswer = JsonConvert.DeserializeObject<QuestionAnswerData>(jsonPart);
+                return questionAnswer;
+            }
+            catch (JsonException ex)
+            {
+                // Log or handle parse error gracefully
+                Console.WriteLine($"JSON parsing error: {ex.Message}");
+                return null; // or throw, or return default QuestionAnswerData object
+            }
         }
+
+
         public bool LoginServerMessage(byte[] msg)
         {
             string jsonCode = ParseJsonFromResponse(msg,msg.Length);

@@ -2,30 +2,34 @@
 Question Game::getQuestionForUser(LoggedUser user)
 {
     GameData& data = m_players[user];
+
     if (data.currentQuestion.getQuestion().empty())
     {
         data.currentQuestion = m_questions[0];
-        return data.currentQuestion;
     }
-
-    for (size_t i = 0; i < m_questions.size(); ++i)
+    else
     {
-        if (m_questions[i].getQuestion() == data.currentQuestion.getQuestion())
+        for (size_t i = 0; i < m_questions.size(); ++i)
         {
-            if (i + 1 < m_questions.size())
+            if (m_questions[i].getQuestion() == data.currentQuestion.getQuestion())
             {
-                data.currentQuestion = m_questions[i + 1];
-                return data.currentQuestion;
-            }
-            else
-            {
-                return data.currentQuestion;
+                if (i + 1 < m_questions.size())
+                {
+                    data.currentQuestion = m_questions[i + 1];
+                }
+                else
+                {
+                    data.currentQuestion = m_questions[0]; 
+                }
+                break;
             }
         }
     }
-    data.currentQuestion = m_questions[0];
-    return data.currentQuestion;
+
+    return m_db->getQuestionByTextWithAnswers(data.currentQuestion.getQuestion());
 }
+
+
 
 unsigned int Game::submitAnswer(const LoggedUser& user, unsigned int answerId, const int timeToAnswer)
 {
@@ -63,8 +67,8 @@ void Game::submitGameToDB(GameData data)
     sqliteDataBase db;
     db.submitgamestats(data);
 }
-Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players)
-    : m_gameId(gameid), m_questions(Questions), m_players(players)
+Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db)
+    : m_gameId(gameid), m_questions(Questions), m_players(players), m_db(db)
 {}
 
 int Game::getId()

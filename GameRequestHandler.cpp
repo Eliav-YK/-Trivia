@@ -2,8 +2,8 @@
 #include "JsonRequestPacketDeserializer.h"
 #include "JsonResponsePacketSerializer.h"
 
-GameRequestHandler::GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser& user)
-    : m_handlerFactory(handlerFactory), m_user(user), m_game(game), m_gameManager(gameManager)
+GameRequestHandler::GameRequestHandler(RequestHandlerFactory& handlerFactory, GameManager& gameManager, Game& game, LoggedUser& user, sqliteDataBase* db)
+    : m_handlerFactory(handlerFactory), m_user(user), m_game(game), m_gameManager(gameManager), m_db(db)
 {
 }
 
@@ -52,22 +52,34 @@ RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 
 RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
 {
-    int status = 1;
-    std::string question = m_game.getQuestionForUser(m_user).getQuestion();
-    if (question == "")
-        status = 0;
+    std::cout << "[DEBUG] GetQuestionRequest called for user: " << m_user.getUserName() << std::endl;
+
+    unsigned int status = 1;
+
+
+
     Question A = m_game.getQuestionForUser(m_user);
-    std::map <unsigned int, std::string> answers = A.getPossibleAnswers();
-    
-    
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetQuestionResponse{ 1, question ,answers });
+    std::map<unsigned int, std::string> answers = A.getPossibleAnswers();
+
+    std::cout << "[DEBUG] Answers received:" << std::endl;
+    for (const auto& pair : answers)
+    {
+        std::cout << "[DEBUG] Answer " << pair.first << ": " << pair.second << std::endl;
+    }
+
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetQuestionResponse{ status, A.getQuestion(), answers});
+    std::cout << "[DEBUG] Serialized response size: " << buffer.size() << std::endl;
+
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
-    result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
+    result.requestHandler = this;
     result.username = m_user.getUserName();
-    return result;
 
+    std::cout << "[DEBUG] RequestResult created for user: " << result.username << std::endl;
+
+    return result;
 }
+
 RequestResult GameRequestHandler::SubmitAnswerRequest(RequestInfo& requestInfo)
 {
     SubmitAnswerReq req = JsonRequestPacketDeserializer::deserializeSubmitAnswerRequest(requestInfo.buffer);

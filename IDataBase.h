@@ -5,6 +5,15 @@
 #include <vector>
 #include "AllStructs.h"
 #include "LoggedUser.h"
+#include <stdexcept>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <list>
+#include <utility>
+#include <algorithm>
+#include <random>
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
 #define SUCSSES 0
@@ -39,4 +48,5 @@ public:
 	int getPlayersScore(std::string name);
 	std::vector<LoggedUser> getHighScores();
 	int submitgamestats(GameData gameresult);
+	Question getQuestionByTextWithAnswers(const std::string& questionText);
 };

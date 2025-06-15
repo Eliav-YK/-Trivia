@@ -14,4 +14,7 @@ public:
 	int getCorrectAnswerId();
 	Question(std::string question, std::vector<std::string> possibleAnswers, int correctIndex);
 	Question();
+	void setQuestion(const std::string& question);
+	void setAnswers(const std::map<unsigned int, std::string>& answers);
+	void setCorrectAnswerIndex(unsigned int index); 
 };

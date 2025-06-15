@@ -9,12 +9,13 @@ private:
 	int m_gameId;
 	std::vector<Question> m_questions;
 	std::map<LoggedUser, GameData> m_players;
+	sqliteDataBase* m_db;
 public:
-	Question getQuestionForUser(LoggedUser User);
+	Question getQuestionForUser(LoggedUser user);
 	unsigned int submitAnswer(const LoggedUser& user, unsigned int answerId, const int timeToAnswer);
 	void removePlayer(const LoggedUser& user);
 	void submitGameToDB(GameData data);
 	int getId();
-	Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players);
+	Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db);
 	std::vector<PlayerResults> getPlayerResultat();
 };

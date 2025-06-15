@@ -24,3 +24,30 @@ int Question::getCorrectAnswerId()
 {
 	return m_correctAnswerIndex; 
 }
+
+void Question::setQuestion(const std::string& question)
+{
+    m_question = question;
+}
+
+void Question::setAnswers(const std::map<unsigned int, std::string>& answers)
+{
+    m_possibleAnswers.clear();
+    for (unsigned int i = 1; i <= answers.size(); ++i)
+    {
+        auto it = answers.find(i);
+        if (it != answers.end())
+        {
+            m_possibleAnswers.push_back(it->second);
+        }
+        else
+        {
+            m_possibleAnswers.push_back(""); 
+        }
+    }
+}
+
+void Question::setCorrectAnswerIndex(unsigned int index)
+{
+    m_correctAnswerIndex = index;
+}
