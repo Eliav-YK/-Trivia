@@ -105,9 +105,19 @@ namespace Client
                 Console.WriteLine(jsonOnly);
                 return new Dictionary<string, string>();
             }
-
+            
             if (response?.status == 1 && response.players != null)
             {
+                if(response.hasGameBegun)
+                {
+                    running = false;
+                    this.Dispatcher.Invoke(() =>
+                    {
+                        TriviaGame m = new TriviaGame(curUser);
+                        m.Show();
+                        this.Close();
+                    });
+                }
                 return response.players.ToDictionary(x => x, x => x);
             }
 

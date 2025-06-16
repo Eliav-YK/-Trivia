@@ -87,9 +87,9 @@ namespace Client
 
     public partial class QuestionAnswerData
     {
-        public string Question { get; set; }
+        public List<List<object>> answers { get; set; }
+        public string question { get; set; }
 
-        public List<string> Answers { get; set; }
         public int status { get; set; }
     }
     public class JsonRoomState

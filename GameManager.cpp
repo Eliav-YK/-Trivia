@@ -23,7 +23,17 @@ Game& GameManager::CreateRoom(Room room)
     return m_games.back();
 }
 
-
+Game& GameManager::getGame(int gameId)
+{
+    for (Game& game : m_games)
+    {
+        if (game.getId() == gameId)
+        {
+            return game;
+        }
+    }
+    return m_games.back();
+}
 
 
 void GameManager::deleteGame(int GameId)
@@ -37,3 +47,4 @@ void GameManager::deleteGame(int GameId)
         }
     }
 }
+

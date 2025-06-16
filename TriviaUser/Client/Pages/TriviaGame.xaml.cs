@@ -51,7 +51,7 @@ namespace Client
 
             watch = System.Diagnostics.Stopwatch.StartNew();
 
-            if (qa == null || string.IsNullOrEmpty(qa.Question))
+            if (qa == null || string.IsNullOrEmpty(qa.question))
             {
                 // No question means game ended, get results
                 JsonGlobalRequest jsonRequestResults = new JsonGlobalRequest
@@ -72,12 +72,15 @@ namespace Client
                 return;
             }
 
-            // Now populate UI with question and answers
-            QuestionBox.Text = qa.Question;
             Answer.Items.Clear();
-            foreach (string entry in qa.Answers)
+            rawAnswersWithIds.Clear();
+            QuestionBox.Text = qa.question;
+            foreach (var pair in qa.answers)
             {
-                Answer.Items.Add(entry);
+                int id = Convert.ToInt32(pair[0]);
+                string text = pair[1].ToString();
+                rawAnswersWithIds.Add((id, text));
+                Answer.Items.Add(text);
             }
         }
 
@@ -129,7 +132,7 @@ namespace Client
         {
             JsonGlobalRequest jsonRequest = new JsonGlobalRequest
             {
-                type = "back_to_menu"
+                type = "leave_room"
             };
 
             string resp = currClient.GetCommunicator().BackToMenuRequest(
@@ -139,10 +142,11 @@ namespace Client
                     Formatting = Formatting.None
                 }));
 
-            if (resp.Equals("back_to_menu: success"))
+            if (resp.Equals("success"))
             {
-                Main main = new Main(currClient);
-                main.Show();
+                Main m = new Main(currClient);
+                m.Show();
+                Close();
             }
         }
     }

@@ -100,17 +100,10 @@ namespace Client
 
             string recv = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
 
-            int jsonStartIndex = recv.IndexOf('{');
-            if (jsonStartIndex < 0)
-            {
-                return null;
-            }
-
-            string jsonPart = recv.Substring(jsonStartIndex);
-
+            
             try
             {
-                var questionAnswer = JsonConvert.DeserializeObject<QuestionAnswerData>(jsonPart);
+                var questionAnswer = JsonConvert.DeserializeObject<QuestionAnswerData>(recv);
                 return questionAnswer;
             }
             catch (JsonException ex)
@@ -297,9 +290,9 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
-            Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
-            return l.response;
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+            LeaveRoomResponse l = JsonConvert.DeserializeObject<LeaveRoomResponse>(recvmsg);
+            return l.leave_room;
         }
         public string GetHighScores(string Information)
         {

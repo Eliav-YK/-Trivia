@@ -15,5 +15,7 @@ public:
 	GameManager(sqliteDataBase* db);
 	Game& CreateRoom(Room room);
 	void deleteGame(int GameId);
+	Game& getGame(int GameId);
+	int getNextGameId() { return m_nextGameId; }
 };
 
