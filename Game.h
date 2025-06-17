@@ -16,6 +16,7 @@ public:
 	void removePlayer(const LoggedUser& user);
 	void submitGameToDB(GameData data);
 	int getId();
-	Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db);
+	RoomData m_metadata;
 	std::vector<PlayerResults> getPlayerResultat();
+	Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db, RoomData roomdataa);
 };

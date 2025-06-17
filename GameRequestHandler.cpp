@@ -52,11 +52,32 @@ RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 
 RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
 {
+    if (m_game.m_metadata.NumOfQuestions == this->questionindex)
+    {
+        GetQuestionResponse doneResponse;
+        doneResponse.status = 1;
+        doneResponse.question = "";
+        doneResponse.answers = {};
+
+        std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(doneResponse);
+        std::cout << "[DEBUG] Game finished, serialized response size: " << buffer.size() << std::endl;
+
+        RequestResult result;
+        result.response = std::string(buffer.begin(), buffer.end());
+        result.requestHandler = this;
+        result.username = m_user.getUserName();
+
+        return result;
+    }
+
+
+
+
     std::cout << "[DEBUG] GetQuestionRequest called for user: " << m_user.getUserName() << std::endl;
 
     unsigned int status = 1;
-
-
+    
+    
 
     Question A = m_game.getQuestionForUser(m_user);
     std::map<unsigned int, std::string> answers = A.getPossibleAnswers();
@@ -69,7 +90,7 @@ RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
 
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetQuestionResponse{ status, A.getQuestion(), answers});
     std::cout << "[DEBUG] Serialized response size: " << buffer.size() << std::endl;
-
+    this->questionindex++;
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = this;
@@ -88,7 +109,7 @@ RequestResult GameRequestHandler::SubmitAnswerRequest(RequestInfo& requestInfo)
     RequestResult result;
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(SubmitAnswerResponse{ 1 });
     result.response = std::string(buffer.begin(), buffer.end());
-    result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
+    result.requestHandler = this;
     result.username = m_user.getUserName();
     return result;
 }

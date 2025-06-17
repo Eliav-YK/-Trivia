@@ -18,6 +18,7 @@ private:
     GameManager& m_gameManager; 
     RequestHandlerFactory& m_handlerFactory;
     sqliteDataBase* m_db;
+    int questionindex = 0;
     RequestResult LeaveGameRequest(RequestInfo& requestInfo);
     RequestResult GetQuestionRequest(RequestInfo& requestInfo);
     RequestResult SubmitAnswerRequest(RequestInfo& requestInfo);

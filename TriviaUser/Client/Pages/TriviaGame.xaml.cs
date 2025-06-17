@@ -1,16 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using Newtonsoft.Json;
 
 namespace Client
@@ -22,38 +15,66 @@ namespace Client
         public QuestionAnswerData qa;
         public User currClient;
 
-        // Store answers with their IDs for correct answer_id submission
         private List<(int id, string text)> rawAnswersWithIds = new List<(int id, string text)>();
+
+        // Prevent multiple simultaneous submissions
+        private bool isWaitingForServerResponse = false;
 
         public TriviaGame(User client)
         {
             currClient = new User(client);
             InitializeComponent();
+            Console.WriteLine("[DEBUG] TriviaGame constructor called");
             initializeQA();
         }
 
         public void initializeQA()
         {
+            Console.WriteLine("[DEBUG] initializeQA called");
+
             JsonGlobalRequest request = new JsonGlobalRequest
             {
                 type = "get_question"
             };
 
-            // Serialize request to JSON string
             string jsonRequest = JsonConvert.SerializeObject(request, new JsonSerializerSettings
             {
                 NullValueHandling = NullValueHandling.Ignore,
                 Formatting = Formatting.None
             });
 
-            // Call communicator which returns QuestionAnswerData object (not string)
+            Console.WriteLine($"[DEBUG] Sending get_question request: {jsonRequest}");
+
             qa = currClient.GetCommunicator().GetQuestionAnswer(jsonRequest);
+
+            if (qa == null)
+            {
+                Console.WriteLine("[DEBUG] Received null QuestionAnswerData");
+            }
+            else
+            {
+                Console.WriteLine($"[DEBUG] Received Question: {qa.question}");
+                if (qa.answers != null)
+                {
+                    Console.WriteLine($"[DEBUG] Number of answers received: {qa.answers.Count}");
+                    for (int i = 0; i < qa.answers.Count; i++)
+                    {
+                        var pair = qa.answers[i];
+                        Console.WriteLine($"[DEBUG] Answer {i}: ID={pair[0]}, Text={pair[1]}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("[DEBUG] qa.answers is null");
+                }
+            }
 
             watch = System.Diagnostics.Stopwatch.StartNew();
 
             if (qa == null || string.IsNullOrEmpty(qa.question))
             {
-                // No question means game ended, get results
+                Console.WriteLine("[DEBUG] No question received or empty question. Fetching game results...");
+
                 JsonGlobalRequest jsonRequestResults = new JsonGlobalRequest
                 {
                     type = "get_game_results"
@@ -65,7 +86,11 @@ namespace Client
                     Formatting = Formatting.None
                 });
 
+                Console.WriteLine($"[DEBUG] Sending get_game_results request: {jsonRequestResultsStr}");
+
                 string gameResult = currClient.GetCommunicator().GetGameResults(jsonRequestResultsStr);
+                Console.WriteLine($"[DEBUG] Game results received: {gameResult}");
+
                 GameScore gs = new GameScore(gameResult, currClient);
                 gs.Show();
                 Close();
@@ -75,6 +100,7 @@ namespace Client
             Answer.Items.Clear();
             rawAnswersWithIds.Clear();
             QuestionBox.Text = qa.question;
+
             foreach (var pair in qa.answers)
             {
                 int id = Convert.ToInt32(pair[0]);
@@ -82,36 +108,70 @@ namespace Client
                 rawAnswersWithIds.Add((id, text));
                 Answer.Items.Add(text);
             }
+
+            Answer.IsEnabled = true;
+            Console.WriteLine("[DEBUG] Question and answers populated in UI");
         }
 
-
-
-        private void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            Console.WriteLine($"[DEBUG] Answer_SelectionChanged called. SelectedIndex: {Answer.SelectedIndex}");
+
+            // Validate selection index
+            if (Answer.SelectedIndex < 0 || Answer.SelectedIndex >= Answer.Items.Count)
+            {
+                Console.WriteLine("[DEBUG] SelectedIndex out of range or invalid");
+                return;
+            }
+
+            if (isWaitingForServerResponse)
+            {
+                Console.WriteLine("[DEBUG] Currently waiting for server response, ignoring input");
+                return;
+            }
+
+            isWaitingForServerResponse = true;
+
             try
             {
                 lastClickedAnswer = Answer.Items[Answer.SelectedIndex].ToString();
-                SubmitAnswer();
+                Console.WriteLine($"[DEBUG] User selected answer: {lastClickedAnswer}");
+
+                // Disable answers while processing
+                Answer.IsEnabled = false;
+
+                await Task.Run(() => SubmitAnswer());
+
+                Console.WriteLine("[DEBUG] SubmitAnswer finished, re-initializing QA");
                 initializeQA();
             }
-            catch
+            catch (Exception ex)
             {
-                // Optionally log or handle exceptions
+                Console.WriteLine("[ERROR] Exception in Answer_SelectionChanged: " + ex);
+                MessageBox.Show("An error occurred: " + ex.Message);
+            }
+            finally
+            {
+                isWaitingForServerResponse = false;
+                Answer.IsEnabled = true;
             }
         }
 
         public void SubmitAnswer()
         {
             watch.Stop();
+            Console.WriteLine($"[DEBUG] SubmitAnswer called, elapsed time: {watch.ElapsedMilliseconds} ms");
 
-            // Find answer_id for the clicked answer text
             var selected = rawAnswersWithIds.FirstOrDefault(x => x.text == lastClickedAnswer);
 
             if (selected == default)
             {
+                Console.WriteLine("[ERROR] Selected answer not found in rawAnswersWithIds");
                 MessageBox.Show("Selected answer not found.");
                 return;
             }
+
+            Console.WriteLine($"[DEBUG] Submitting answer ID: {selected.id}, Text: {selected.text}");
 
             JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
             {
@@ -120,33 +180,49 @@ namespace Client
                 time_to_answer = watch.ElapsedMilliseconds
             };
 
-            string resp = currClient.GetCommunicator().SubmitAnswerRequest(
-                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
-                {
-                    NullValueHandling = NullValueHandling.Ignore,
-                    Formatting = Formatting.None
-                }));
+            string jsonPayload = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
+
+            Console.WriteLine($"[DEBUG] SubmitAnswer request JSON: {jsonPayload}");
+
+            string resp = currClient.GetCommunicator().SubmitAnswerRequest(jsonPayload);
+
+            Console.WriteLine($"[DEBUG] SubmitAnswer response: {resp}");
         }
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
         {
+            Console.WriteLine("[DEBUG] ExitGame_Click called");
+
             JsonGlobalRequest jsonRequest = new JsonGlobalRequest
             {
                 type = "leave_room"
             };
 
-            string resp = currClient.GetCommunicator().BackToMenuRequest(
-                JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
-                {
-                    NullValueHandling = NullValueHandling.Ignore,
-                    Formatting = Formatting.None
-                }));
+            string jsonPayload = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
+
+            Console.WriteLine($"[DEBUG] Sending leave_room request: {jsonPayload}");
+
+            string resp = currClient.GetCommunicator().BackToMenuRequest(jsonPayload);
+
+            Console.WriteLine($"[DEBUG] leave_room response: {resp}");
 
             if (resp.Equals("success"))
             {
                 Main m = new Main(currClient);
                 m.Show();
                 Close();
+            }
+            else
+            {
+                Console.WriteLine("[DEBUG] leave_room did not succeed");
             }
         }
     }

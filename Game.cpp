@@ -67,8 +67,8 @@ void Game::submitGameToDB(GameData data)
     sqliteDataBase db;
     db.submitgamestats(data);
 }
-Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db)
-    : m_gameId(gameid), m_questions(Questions), m_players(players), m_db(db)
+Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db, RoomData roomdataa)
+: m_gameId(gameid), m_questions(Questions), m_players(players), m_db(db), m_metadata(roomdataa)
 {}
 
 int Game::getId()
