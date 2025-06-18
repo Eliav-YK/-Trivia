@@ -128,6 +128,7 @@ RequestResult GameRequestHandler::GetGameResultRequest(RequestInfo& requestInfo)
     result.requestHandler = this;
     result.username = m_user.getUserName();
     m_game.submitGameToDB();
+    m_handlerFactory.getRoomManager().deleteRoom(m_handlerFactory.getRoomManager().getRoomById(m_game.getId() + 1).getRoomData().name);
     return result;
 }
 
