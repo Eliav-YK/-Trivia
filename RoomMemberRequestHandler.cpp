@@ -50,7 +50,14 @@ RequestResult RoomMemberRequestHandler::getRoomState(RequestInfo requestInfo)
     GetRoomStateResponse response{};
 
     response.status = 1; 
-    response.hasGameBegun = this->m_Room.getRoomData().isActive;
+    try
+    {
+        response.hasGameBegun = this->m_Room.getRoomData().isActive;
+    }
+    catch (const std::exception&)
+    {
+        response.hasGameBegun = false;
+    }
     response.AnswerCount = 0; 
     response.answerTimeOut = 0; 
 
@@ -70,7 +77,7 @@ RequestResult RoomMemberRequestHandler::getRoomState(RequestInfo requestInfo)
     RequestResult result{};
     result.response = std::string(serializedResponse.begin(), serializedResponse.end());
     result.requestHandler = this;
-    if(users.size() == 0) 
+    if(users.size() == 0 ) 
         result.requestHandler = m_RequestHandllerFactory->createMenuRequestHandler(m_User.getUserName());
     if (response.hasGameBegun)
     {
