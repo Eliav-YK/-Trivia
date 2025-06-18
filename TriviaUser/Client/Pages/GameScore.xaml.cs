@@ -108,7 +108,7 @@ namespace Client
                 Formatting = Formatting.None
             }));
 
-            if (resp.Equals("back_to_menu: success"))
+            if (resp.Trim().Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
             {
                 Main main = new Main(currClient);
                 main.Show();

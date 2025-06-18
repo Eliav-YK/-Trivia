@@ -62,11 +62,15 @@ void Game::removePlayer(const LoggedUser& user)
         }
     }
 }
-void Game::submitGameToDB(GameData data)
+void Game::submitGameToDB()
 {
     sqliteDataBase db;
-    db.submitgamestats(data);
+    for (const auto& pair : m_players)
+    {
+        db.submitgamestats(pair.second, pair.first);
+    }
 }
+
 Game::Game(int gameid, std::vector<Question> Questions, std::map<LoggedUser, GameData> players, sqliteDataBase* db, RoomData roomdataa)
 : m_gameId(gameid), m_questions(Questions), m_players(players), m_db(db), m_metadata(roomdataa)
 {}
@@ -96,4 +100,13 @@ std::vector<PlayerResults> Game::getPlayerResultat()
 
     return allResults;
 }
-
+bool Game::GamedidAllPlayersFinish()
+{
+    for (const auto& pair : m_players)
+    {
+        const GameData& data = pair.second;
+        if (data.correctAnswerCount + data.WrongAnswerCount < m_questions.size()) 
+            return false;
+    }
+    return true;
+}

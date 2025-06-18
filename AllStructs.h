@@ -31,6 +31,7 @@ class Room;
 #define REQUEST_SUBMIT_ANSWER 161
 #define REQUEST_GET_QUESTION 160
 #define REQUEST_START_TRIVIA 512
+#define REQUEST_BACK_TO_MENU 152
 
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
@@ -46,7 +47,6 @@ class Room;
 #define RESPOND_SUBMIT_ANSWER 325
 #define RESPOND_GET_GAME_RESULTS 326
 #define RESPOND_GET_QUESTION 327
-
 class IRequestHandler;
 struct RequestInfo
 {
@@ -204,12 +204,18 @@ struct RoomData
 };
 struct GameData
 {
+	std::string username;
 	Question currentQuestion;
 	unsigned int correctAnswerCount;
 	unsigned int WrongAnswerCount;
 	unsigned int AverangeAnswerTime;
-	GameData() : currentQuestion(Question()), correctAnswerCount(0), WrongAnswerCount(0), AverangeAnswerTime(0) {} 
+	bool hasFinished; 
+
+	GameData()
+		: currentQuestion(Question()), correctAnswerCount(0),
+		WrongAnswerCount(0), AverangeAnswerTime(0), hasFinished(false) {}
 };
+
 struct HighScoresListResponse
 {
 	std::vector<std::string> highScores;

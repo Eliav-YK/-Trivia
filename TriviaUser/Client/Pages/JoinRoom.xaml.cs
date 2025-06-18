@@ -49,7 +49,6 @@ namespace Client
                 return;
             }
 
-            // Prevent further selections while joining
             RoomList.IsEnabled = false;
 
             JsonJoinRoomRequest joinRoom = new JsonJoinRoomRequest

@@ -61,6 +61,7 @@ bool sqliteDataBase::open()
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
+
     )";
 
     char* errMsg = nullptr;
@@ -388,36 +389,64 @@ std::vector<LoggedUser> sqliteDataBase::getHighScores()
     sqlite3_finalize(stmt);
     return topPlayers;
 }
-int sqliteDataBase::submitgamestats(GameData gameresult)
+int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user)
 {
-    if (!db) return FAILLURE;
-
-    int totalAnswers = gameresult.correctAnswerCount + gameresult.WrongAnswerCount;
-    if (totalAnswers == 0) return FAILLURE;
-
-    float avgTime = static_cast<float>(gameresult.AverangeAnswerTime);
-
-    sqlite3_stmt* stmt = nullptr;
+    sqlite3* db;
+    sqlite3_stmt* stmt;
     int rc;
 
-    std::string insertGameSQL = R"(
-        INSERT INTO GameSummary (correctAnswers, wrongAnswers, averageAnswerTime, totalAnswers)
-        VALUES (?, ?, ?, ?, ?);
+    std::cout << "[DEBUG] Opening database..." << std::endl;
+    rc = sqlite3_open("TriviaDB.sqlite", &db);
+    if (rc != SQLITE_OK)
+    {
+        std::cerr << "[ERROR] Cannot open database: " << sqlite3_errmsg(db) << std::endl;
+        return rc;
+    }
+    sqlite3_busy_timeout(db, 1000);
+    sqlite3_busy_timeout(db, 1000);
+    std::cout << "[DEBUG] Preparing UPDATE statement for Statistics..." << std::endl;
+
+    std::string sql = R"(
+        INSERT INTO Statistics (username, averageAnswerTime, totalAnswers, totalGames, correctAnswers, score)
+        VALUES (?, ?, ?, 1, ?, ?)
+        ON CONFLICT(username) DO UPDATE SET
+            totalGames = totalGames + 1,
+            correctAnswers = correctAnswers + excluded.correctAnswers,
+            totalAnswers = totalAnswers + excluded.totalAnswers,
+            score = score + excluded.score,
+            averageAnswerTime = (
+                (averageAnswerTime * (totalGames - 1) + excluded.averageAnswerTime) / totalGames
+            )
     )";
 
-    rc = sqlite3_prepare_v2(db, insertGameSQL.c_str(), -1, &stmt, nullptr);
-    if (rc != SQLITE_OK) return FAILLURE;
+    rc = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr);
+    if (rc != SQLITE_OK)
+    {
+        std::cerr << "[ERROR] Failed to prepare statement: " << sqlite3_errmsg(db) << std::endl;
+        sqlite3_close(db);
+        return rc;
+    }
 
-    sqlite3_bind_int(stmt, 2, gameresult.correctAnswerCount);
-    sqlite3_bind_int(stmt, 3, gameresult.WrongAnswerCount);
-    sqlite3_bind_double(stmt, 4, avgTime);
-    sqlite3_bind_int(stmt, 5, totalAnswers);
+    sqlite3_bind_text(stmt, 1, user.getUserName().c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_double(stmt, 2, data.AverangeAnswerTime); 
+    sqlite3_bind_int(stmt, 3, data.correctAnswerCount + data.WrongAnswerCount); // total answers
+    sqlite3_bind_int(stmt, 4, data.correctAnswerCount);
+    sqlite3_bind_int(stmt, 5, data.correctAnswerCount * 10); 
 
     rc = sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
+    if (rc != SQLITE_DONE)
+    {
+        std::cerr << "[ERROR] Failed to execute statement: " << sqlite3_errmsg(db) << std::endl;
+    }
 
-    return (rc == SQLITE_DONE) ? SUCSSES : FAILLURE;
+    sqlite3_finalize(stmt);
+    sqlite3_close(db);
+    return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
+
+
+
+
 Question sqliteDataBase::getQuestionByTextWithAnswers(const std::string& questionText)
 {
     std::cout << "[DEBUG] getQuestionByTextWithAnswers called with question: " << questionText << std::endl;

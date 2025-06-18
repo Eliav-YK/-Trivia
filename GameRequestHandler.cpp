@@ -33,6 +33,7 @@ RequestResult GameRequestHandler::handleRequest(RequestInfo& requestInfo)
         return SubmitAnswerRequest(requestInfo);
     case REQUEST_GET_GAME_RESULTS:
         return GetGameResultRequest(requestInfo);
+
     default:
          return { "", nullptr, m_user.getUserName() };
     }
@@ -40,7 +41,8 @@ RequestResult GameRequestHandler::handleRequest(RequestInfo& requestInfo)
 RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 {
     this->m_handlerFactory.getRoomManager().deleteUserFromRoom(m_user.getUserName());
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(LeaveRoomResponse{ "success" });
+    m_game.removePlayer(m_user);
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(LeaveRoomResponse{"back_to_menu: success"});
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
     result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName()); 
@@ -58,7 +60,6 @@ RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
         doneResponse.status = 1;
         doneResponse.question = "";
         doneResponse.answers = {};
-
         std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(doneResponse);
         std::cout << "[DEBUG] Game finished, serialized response size: " << buffer.size() << std::endl;
 
@@ -66,7 +67,6 @@ RequestResult GameRequestHandler::GetQuestionRequest(RequestInfo& requestInfo)
         result.response = std::string(buffer.begin(), buffer.end());
         result.requestHandler = this;
         result.username = m_user.getUserName();
-
         return result;
     }
 
@@ -115,12 +115,19 @@ RequestResult GameRequestHandler::SubmitAnswerRequest(RequestInfo& requestInfo)
 }
 RequestResult GameRequestHandler::GetGameResultRequest(RequestInfo& requestInfo)
 {
+    while (!m_game.GamedidAllPlayersFinish())
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+
     std::vector<PlayerResults> results = m_game.getPlayerResultat();
-    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetGameResultsResponse{ 1 ,results }); 
+    std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(GetGameResultsResponse{ 1, results });
+
     RequestResult result;
     result.response = std::string(buffer.begin(), buffer.end());
-    result.requestHandler = m_handlerFactory.createMenuRequestHandler(m_user.getUserName());
+    result.requestHandler = this;
     result.username = m_user.getUserName();
+    m_game.submitGameToDB();
     return result;
-
 }
+

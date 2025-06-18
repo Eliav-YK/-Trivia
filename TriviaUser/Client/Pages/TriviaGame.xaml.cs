@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -195,35 +196,40 @@ namespace Client
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
         {
-            Console.WriteLine("[DEBUG] ExitGame_Click called");
-
             JsonGlobalRequest jsonRequest = new JsonGlobalRequest
             {
-                type = "leave_room"
+                type = "back_to_menu"
             };
 
-            string jsonPayload = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+            string requestJson = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
             {
                 NullValueHandling = NullValueHandling.Ignore,
                 Formatting = Formatting.None
             });
 
-            Console.WriteLine($"[DEBUG] Sending leave_room request: {jsonPayload}");
+            Debug.WriteLine("[DEBUG] Sending back_to_menu request: " + requestJson);
 
-            string resp = currClient.GetCommunicator().BackToMenuRequest(jsonPayload);
+            string resp = currClient.GetCommunicator().BackToMenuRequest(requestJson);
 
-            Console.WriteLine($"[DEBUG] leave_room response: {resp}");
+            Debug.WriteLine("[DEBUG] Raw response received: [" + resp + "]");
 
-            if (resp.Equals("success"))
+            string cleanedResp = resp.Trim();
+
+            Debug.WriteLine("[DEBUG] Cleaned response: [" + cleanedResp + "]");
+
+            if (cleanedResp.Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
             {
-                Main m = new Main(currClient);
-                m.Show();
+                Debug.WriteLine("[DEBUG] Response matched. Opening Main window...");
+                Main main = new Main(currClient);
+                main.Show();
                 Close();
             }
             else
             {
-                Console.WriteLine("[DEBUG] leave_room did not succeed");
+                Debug.WriteLine("[DEBUG] Response did not match. Staying on GameScore window.");
+                MessageBox.Show("Failed to return to menu.");
             }
         }
+
     }
 }
