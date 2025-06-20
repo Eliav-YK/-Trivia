@@ -40,7 +40,14 @@ RequestResult GameRequestHandler::handleRequest(RequestInfo& requestInfo)
 }
 RequestResult GameRequestHandler::LeaveGameRequest(RequestInfo& requestInfo)
 {
-    this->m_handlerFactory.getRoomManager().deleteUserFromRoom(m_user.getUserName());
+    if(this->m_handlerFactory.getRoomManager().getRoomById(m_game.getId() + 1).getAllUsers().size() == 1)
+	{
+        m_handlerFactory.getRoomManager().deleteRoom(m_handlerFactory.getRoomManager().getRoomById(m_game.getId() + 1).getRoomData().name);
+	}
+    else
+    {
+        this->m_handlerFactory.getRoomManager().deleteUserFromRoom(m_user.getUserName());
+    }
     m_game.removePlayer(m_user);
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(LeaveRoomResponse{"back_to_menu: success"});
     RequestResult result;
