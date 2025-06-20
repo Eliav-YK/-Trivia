@@ -128,7 +128,8 @@ RequestResult GameRequestHandler::GetGameResultRequest(RequestInfo& requestInfo)
     result.requestHandler = this;
     result.username = m_user.getUserName();
     m_game.submitGameToDB();
-    
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
     return result;
 }
 

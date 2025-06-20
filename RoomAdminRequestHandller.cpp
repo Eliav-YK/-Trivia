@@ -55,7 +55,6 @@ RequestResult RoomAdminRequestHandller::StartGame(RequestInfo requestInfo)
     response.status = "start_game: success";
 
     std::vector<unsigned char> buffer = JsonResponsePacketSerializer::serializeResponse(response);
-    m_RoomManager.deleteRoom(m_Room.getRoomData().name);
     return {
         std::string(buffer.begin(), buffer.end()),
         m_RequestHandllerFactory->createGameRequestHandler(game, m_User, m_RequestHandllerFactory->getGameManager(),m_RequestHandllerFactory->getDataBase()),
