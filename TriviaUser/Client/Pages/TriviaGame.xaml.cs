@@ -7,6 +7,7 @@ using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
 using Newtonsoft.Json;
+using System.Windows.Threading;
 
 namespace Client
 {
@@ -87,7 +88,7 @@ namespace Client
 
             Answer.IsEnabled = true;
             Console.WriteLine("[DEBUG] Question and answers populated in UI");
-
+            StartQuestionTimer(answerTimeout);
             StartAutoAnswerTimer(); 
         }
 
@@ -195,7 +196,33 @@ namespace Client
                 MessageBox.Show("Failed to return to menu.");
             }
         }
+        private DispatcherTimer _questionTimer;
+        private int _timeLeftInSeconds;
 
+        private void StartQuestionTimer(int seconds)
+        {
+            // Stop and detach previous timer if exists
+            if (_questionTimer != null)
+            {
+                _questionTimer.Stop();
+                _questionTimer.Tick -= QuestionTimer_Tick;
+            }
+
+            _timeLeftInSeconds = seconds;
+            QuestionTimerLabel.Content = $"Time: {_timeLeftInSeconds}";
+
+            _questionTimer = new DispatcherTimer();
+            _questionTimer.Interval = TimeSpan.FromSeconds(1);
+            _questionTimer.Tick += QuestionTimer_Tick;
+            _questionTimer.Start();
+        }
+
+
+        private void QuestionTimer_Tick(object sender, EventArgs e)
+        {
+            _timeLeftInSeconds--;
+            QuestionTimerLabel.Content = $"Time: {_timeLeftInSeconds}";
+        }
         private void LoadNextQuestion()
         {
             initializeQA();
