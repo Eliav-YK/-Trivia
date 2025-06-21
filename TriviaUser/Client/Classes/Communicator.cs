@@ -272,7 +272,7 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
         public string SubmitAnswerRequest(string Information)
