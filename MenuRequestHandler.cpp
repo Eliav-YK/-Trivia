@@ -61,7 +61,7 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo& requestInfo)
 
         response.status = SUCCESS;
 
-        int newRoomId = data.id + 1;  // assuming IDs start at 0 and autoincrement
+        int newRoomId = data.id + 1; 
         std::cout << "[DEBUG] Attempting to get room by ID: " << newRoomId << std::endl;
 
         Room& createdRoom = m_handlerFactory->getRoomManager().getRoomById(newRoomId);

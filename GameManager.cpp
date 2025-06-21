@@ -43,6 +43,7 @@ void GameManager::deleteGame(int GameId)
         if (it->getId() == GameId)
         {
             m_games.erase(it);
+            m_nextGameId--;
             break;
         }
     }

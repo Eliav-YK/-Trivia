@@ -5,20 +5,10 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using Newtonsoft.Json;
 
 namespace Client
 {
-    /// <summary>
-    /// Interaction logic for WaitForGame.xaml
-    /// </summary>
-    /// 
     public class GetRoomStateResponse
     {
         public int AnswerCount { get; set; }
@@ -50,23 +40,24 @@ namespace Client
             Dictionary<string, string> PlayerDict = GetRoomInfo();
             while (running)
             {
-
-                this.Dispatcher.Invoke(new Action(() =>
+                this.Dispatcher.Invoke(() =>
                 {
                     participantList.Items.Clear();
-                }));
+                });
+
                 foreach (KeyValuePair<string, string> entry in PlayerDict)
                 {
-                    this.Dispatcher.Invoke(new Action(() =>
+                    this.Dispatcher.Invoke(() =>
                     {
                         participantList.Items.Add(entry.Value);
-                    }));
-
+                    });
                 }
-                System.Threading.Thread.Sleep(1000);
+
+                Thread.Sleep(1000);
                 if (running) PlayerDict = GetRoomInfo();
             }
         }
+
         public static string ParseJsonFromResponse(byte[] buffer, int length)
         {
             if (length < 5) return "{}";
@@ -76,6 +67,7 @@ namespace Client
         private void ParticipantList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
         }
+
         private Dictionary<string, string> GetRoomInfo()
         {
             JsonGlobalRequest jsonRequest = new JsonGlobalRequest
@@ -111,11 +103,13 @@ namespace Client
             {
                 type = "close_room"
             };
-            string response = CurrentClient.GetCommunicator().CloseRoomRequest(Newtonsoft.Json.JsonConvert.SerializeObject(closeRoom, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+
+            string response = CurrentClient.GetCommunicator().CloseRoomRequest(
+                JsonConvert.SerializeObject(closeRoom, new JsonSerializerSettings
+                {
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
 
             if (response.Equals("close_room: success"))
             {
@@ -125,22 +119,25 @@ namespace Client
                 Close();
             }
         }
+
         private void StartGame_Click(object sender, RoutedEventArgs e)
         {
             JsonGlobalRequest request = new JsonGlobalRequest()
             {
                 type = "start_game"
             };
-            string response = CurrentClient.GetCommunicator().StartGameRequest(Newtonsoft.Json.JsonConvert.SerializeObject(request, new Newtonsoft.Json.JsonSerializerSettings
-            {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+
+            string response = CurrentClient.GetCommunicator().StartGameRequest(
+                JsonConvert.SerializeObject(request, new JsonSerializerSettings
+                {
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                }));
 
             if (response.Equals("start_game: success"))
             {
                 running = false;
-                TriviaGame m = new TriviaGame(CurrentClient);
+                TriviaGame m = new TriviaGame(CurrentClient, roomInformation.answer_timeout);
                 m.Show();
                 Close();
             }

@@ -9,16 +9,13 @@ using Newtonsoft.Json;
 
 namespace Client
 {
-    /// <summary>
-    /// Interaction logic for WaitForGameUser.xaml
-    /// </summary>
     public partial class WaitForGameUser : Window
     {
         User curUser;
         bool running;
         JsonCreateRoomRequest currRoomState;
+        int answerTimeout;
 
-        // Strongly typed class for JSON deserialization
         public class GetRoomStateResponse
         {
             public int AnswerCount { get; set; }
@@ -28,12 +25,12 @@ namespace Client
             public int status { get; set; }
         }
 
-
         public WaitForGameUser(User user, JsonCreateRoomRequest roomInfo)
         {
-            currRoomState = new JsonCreateRoomRequest(roomInfo);
-            curUser = new User(user);
             InitializeComponent();
+            curUser = new User(user);
+            currRoomState = new JsonCreateRoomRequest(roomInfo);
+            answerTimeout = roomInfo.answer_timeout;
             running = true;
             new Thread(initializeList).Start();
             Information.Text = roomInfo.ToString();
@@ -90,7 +87,6 @@ namespace Client
                     Formatting = Formatting.None
                 }));
 
-            // Strip the header bytes (adjust headerLength if needed)
             string jsonOnly = ParseJsonFromResponse(Encoding.ASCII.GetBytes(rawResponse), rawResponse.Length);
 
             GetRoomStateResponse response = null;
@@ -105,15 +101,15 @@ namespace Client
                 Console.WriteLine(jsonOnly);
                 return new Dictionary<string, string>();
             }
-            
+
             if (response?.status == 1 && response.players != null)
             {
-                if(response.hasGameBegun)
+                if (response.hasGameBegun)
                 {
                     running = false;
                     this.Dispatcher.Invoke(() =>
                     {
-                        TriviaGame m = new TriviaGame(curUser);
+                        TriviaGame m = new TriviaGame(curUser, answerTimeout); 
                         m.Show();
                         this.Close();
                     });

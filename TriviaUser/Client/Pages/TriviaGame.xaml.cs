@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
 using Newtonsoft.Json;
@@ -11,22 +12,22 @@ namespace Client
 {
     public partial class TriviaGame : Window
     {
-        public System.Diagnostics.Stopwatch watch;
+        public Stopwatch watch;
         public string lastClickedAnswer;
         public QuestionAnswerData qa;
         public User currClient;
 
         private List<(int id, string text)> rawAnswersWithIds = new List<(int id, string text)>();
-
-        // Prevent multiple simultaneous submissions
         private bool isWaitingForServerResponse = false;
+        private int answerTimeout;
+        private Timer autoAnswerTimer;
 
-        public TriviaGame(User client)
+        public TriviaGame(User user, int timeout)
         {
-            currClient = new User(client);
             InitializeComponent();
-            Console.WriteLine("[DEBUG] TriviaGame constructor called");
-            initializeQA();
+            currClient = new User(user);
+            answerTimeout = timeout;
+            LoadNextQuestion();
         }
 
         public void initializeQA()
@@ -48,29 +49,7 @@ namespace Client
 
             qa = currClient.GetCommunicator().GetQuestionAnswer(jsonRequest);
 
-            if (qa == null)
-            {
-                Console.WriteLine("[DEBUG] Received null QuestionAnswerData");
-            }
-            else
-            {
-                Console.WriteLine($"[DEBUG] Received Question: {qa.question}");
-                if (qa.answers != null)
-                {
-                    Console.WriteLine($"[DEBUG] Number of answers received: {qa.answers.Count}");
-                    for (int i = 0; i < qa.answers.Count; i++)
-                    {
-                        var pair = qa.answers[i];
-                        Console.WriteLine($"[DEBUG] Answer {i}: ID={pair[0]}, Text={pair[1]}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("[DEBUG] qa.answers is null");
-                }
-            }
-
-            watch = System.Diagnostics.Stopwatch.StartNew();
+            watch = Stopwatch.StartNew();
 
             if (qa == null || string.IsNullOrEmpty(qa.question))
             {
@@ -87,11 +66,7 @@ namespace Client
                     Formatting = Formatting.None
                 });
 
-                Console.WriteLine($"[DEBUG] Sending get_game_results request: {jsonRequestResultsStr}");
-
                 string gameResult = currClient.GetCommunicator().GetGameResults(jsonRequestResultsStr);
-                Console.WriteLine($"[DEBUG] Game results received: {gameResult}");
-
                 GameScore gs = new GameScore(gameResult, currClient);
                 gs.Show();
                 Close();
@@ -112,43 +87,30 @@ namespace Client
 
             Answer.IsEnabled = true;
             Console.WriteLine("[DEBUG] Question and answers populated in UI");
+
+            StartAutoAnswerTimer(); 
         }
 
         private async void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            Console.WriteLine($"[DEBUG] Answer_SelectionChanged called. SelectedIndex: {Answer.SelectedIndex}");
+            if (Answer.SelectedIndex < 0 || Answer.SelectedIndex >= Answer.Items.Count) return;
+            if (isWaitingForServerResponse) return;
 
-            // Validate selection index
-            if (Answer.SelectedIndex < 0 || Answer.SelectedIndex >= Answer.Items.Count)
-            {
-                Console.WriteLine("[DEBUG] SelectedIndex out of range or invalid");
-                return;
-            }
-
-            if (isWaitingForServerResponse)
-            {
-                Console.WriteLine("[DEBUG] Currently waiting for server response, ignoring input");
-                return;
-            }
+            autoAnswerTimer?.Stop(); 
 
             isWaitingForServerResponse = true;
 
             try
             {
                 lastClickedAnswer = Answer.Items[Answer.SelectedIndex].ToString();
-                Console.WriteLine($"[DEBUG] User selected answer: {lastClickedAnswer}");
-
-                // Disable answers while processing
                 Answer.IsEnabled = false;
 
                 await Task.Run(() => SubmitAnswer());
 
-                Console.WriteLine("[DEBUG] SubmitAnswer finished, re-initializing QA");
                 initializeQA();
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[ERROR] Exception in Answer_SelectionChanged: " + ex);
                 MessageBox.Show("An error occurred: " + ex.Message);
             }
             finally
@@ -161,18 +123,13 @@ namespace Client
         public void SubmitAnswer()
         {
             watch.Stop();
-            Console.WriteLine($"[DEBUG] SubmitAnswer called, elapsed time: {watch.ElapsedMilliseconds} ms");
-
             var selected = rawAnswersWithIds.FirstOrDefault(x => x.text == lastClickedAnswer);
 
             if (selected == default)
             {
-                Console.WriteLine("[ERROR] Selected answer not found in rawAnswersWithIds");
                 MessageBox.Show("Selected answer not found.");
                 return;
             }
-
-            Console.WriteLine($"[DEBUG] Submitting answer ID: {selected.id}, Text: {selected.text}");
 
             JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
             {
@@ -187,11 +144,29 @@ namespace Client
                 Formatting = Formatting.None
             });
 
-            Console.WriteLine($"[DEBUG] SubmitAnswer request JSON: {jsonPayload}");
-
             string resp = currClient.GetCommunicator().SubmitAnswerRequest(jsonPayload);
-
             Console.WriteLine($"[DEBUG] SubmitAnswer response: {resp}");
+        }
+
+        private void StartAutoAnswerTimer()
+        {
+            autoAnswerTimer?.Stop();
+
+            autoAnswerTimer = new Timer(answerTimeout * 1000);
+            autoAnswerTimer.Elapsed += (s, e) =>
+            {
+                autoAnswerTimer.Stop();
+                Dispatcher.Invoke(() =>
+                {
+                    if (!isWaitingForServerResponse && Answer.Items.Count > 0)
+                    {
+                        Console.WriteLine("[DEBUG] Auto-answer timer expired. Selecting default answer.");
+                        Answer.SelectedIndex = 0; 
+                    }
+                });
+            };
+            autoAnswerTimer.AutoReset = false;
+            autoAnswerTimer.Start();
         }
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
@@ -207,29 +182,23 @@ namespace Client
                 Formatting = Formatting.None
             });
 
-            Debug.WriteLine("[DEBUG] Sending back_to_menu request: " + requestJson);
-
             string resp = currClient.GetCommunicator().BackToMenuRequest(requestJson);
 
-            Debug.WriteLine("[DEBUG] Raw response received: [" + resp + "]");
-
-            string cleanedResp = resp.Trim();
-
-            Debug.WriteLine("[DEBUG] Cleaned response: [" + cleanedResp + "]");
-
-            if (cleanedResp.Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
+            if (resp.Trim().Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.WriteLine("[DEBUG] Response matched. Opening Main window...");
                 Main main = new Main(currClient);
                 main.Show();
                 Close();
             }
             else
             {
-                Debug.WriteLine("[DEBUG] Response did not match. Staying on GameScore window.");
                 MessageBox.Show("Failed to return to menu.");
             }
         }
 
+        private void LoadNextQuestion()
+        {
+            initializeQA();
+        }
     }
 }

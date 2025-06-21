@@ -131,7 +131,7 @@ namespace Client
                     }
                 }
 
-                Thread.Sleep(1000); // You can increase this to 5 minutes if needed
+                Thread.Sleep(1000); // Can adjust refresh interval
             }
         }
     }
