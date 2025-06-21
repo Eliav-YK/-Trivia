@@ -402,9 +402,10 @@ int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user
         std::cerr << "[ERROR] Cannot open database: " << sqlite3_errmsg(db) << std::endl;
         return rc;
     }
+
     sqlite3_busy_timeout(db, 1000);
-    sqlite3_busy_timeout(db, 1000);
-    std::cout << "[DEBUG] Preparing UPDATE statement for Statistics..." << std::endl;
+
+    std::cout << "[DEBUG] Preparing INSERT OR UPDATE statement for Statistics..." << std::endl;
 
     std::string sql = R"(
         INSERT INTO Statistics (username, averageAnswerTime, totalAnswers, totalGames, correctAnswers, score)
@@ -428,12 +429,17 @@ int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user
     }
 
     sqlite3_bind_text(stmt, 1, user.getUserName().c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_double(stmt, 2, data.AverangeAnswerTime); 
-    sqlite3_bind_int(stmt, 3, data.correctAnswerCount + data.WrongAnswerCount); // total answers
+    sqlite3_bind_double(stmt, 2, data.AverangeAnswerTime);
+    sqlite3_bind_int(stmt, 3, data.correctAnswerCount + data.WrongAnswerCount);
     sqlite3_bind_int(stmt, 4, data.correctAnswerCount);
-    sqlite3_bind_int(stmt, 5, data.correctAnswerCount * 10); 
+    sqlite3_bind_int(stmt, 5, data.correctAnswerCount * 10);
 
-    rc = sqlite3_step(stmt);
+    while ((rc = sqlite3_step(stmt)) == SQLITE_BUSY)
+    {
+        std::cerr << "[DEBUG] DB is busy, retrying in 100ms..." << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+
     if (rc != SQLITE_DONE)
     {
         std::cerr << "[ERROR] Failed to execute statement: " << sqlite3_errmsg(db) << std::endl;
@@ -443,7 +449,6 @@ int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user
     sqlite3_close(db);
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
-
 
 
 

@@ -13,6 +13,8 @@
 #include <list>
 #include <utility>
 #include <algorithm>
+#include <thread>
+#include <chrono>
 #include <random>
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
