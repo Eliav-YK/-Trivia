@@ -16,6 +16,7 @@
 #include <thread>
 #include <chrono>
 #include <random>
+#include <mutex>
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
 #define SUCSSES 0
@@ -35,6 +36,7 @@ protected:
 };
 class sqliteDataBase : public IDataBase
 {
+	static std::mutex db_mutex;
 public:
 	sqliteDataBase();
 	~sqliteDataBase();

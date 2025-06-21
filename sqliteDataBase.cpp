@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <list>
 #include <vector>
+std::mutex sqliteDataBase::db_mutex;
 
 sqliteDataBase::sqliteDataBase()
 {
@@ -16,6 +17,7 @@ sqliteDataBase::~sqliteDataBase()
 
 bool sqliteDataBase::open()
 {
+    std::lock_guard<std::mutex> lock(db_mutex);
     int exit = sqlite3_open("TriviaDB.sqlite", &db);
     if (exit != SQLITE_OK)
     {
@@ -391,21 +393,10 @@ std::vector<LoggedUser> sqliteDataBase::getHighScores()
 }
 int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user)
 {
-    sqlite3* db;
+    std::lock_guard<std::mutex> lock(db_mutex); // נועל את מסד הנתונים לכתיבה
+
     sqlite3_stmt* stmt;
     int rc;
-
-    std::cout << "[DEBUG] Opening database..." << std::endl;
-    rc = sqlite3_open("TriviaDB.sqlite", &db);
-    if (rc != SQLITE_OK)
-    {
-        std::cerr << "[ERROR] Cannot open database: " << sqlite3_errmsg(db) << std::endl;
-        return rc;
-    }
-
-    sqlite3_busy_timeout(db, 1000);
-
-    std::cout << "[DEBUG] Preparing INSERT OR UPDATE statement for Statistics..." << std::endl;
 
     std::string sql = R"(
         INSERT INTO Statistics (username, averageAnswerTime, totalAnswers, totalGames, correctAnswers, score)
@@ -420,11 +411,10 @@ int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user
             )
     )";
 
-    rc = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr);
+    rc = sqlite3_prepare_v2(this->db, sql.c_str(), -1, &stmt, nullptr);
     if (rc != SQLITE_OK)
     {
-        std::cerr << "[ERROR] Failed to prepare statement: " << sqlite3_errmsg(db) << std::endl;
-        sqlite3_close(db);
+        std::cerr << "[ERROR] Failed to prepare statement: " << sqlite3_errmsg(this->db) << std::endl;
         return rc;
     }
 
@@ -442,13 +432,13 @@ int sqliteDataBase::submitgamestats(const GameData& data, const LoggedUser& user
 
     if (rc != SQLITE_DONE)
     {
-        std::cerr << "[ERROR] Failed to execute statement: " << sqlite3_errmsg(db) << std::endl;
+        std::cerr << "[ERROR] Failed to execute statement: " << sqlite3_errmsg(this->db) << std::endl;
     }
 
     sqlite3_finalize(stmt);
-    sqlite3_close(db);
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
+
 
 
 
