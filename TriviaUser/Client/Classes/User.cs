@@ -14,6 +14,11 @@ namespace Client
     {
         public string status;
     }
+    public class StartGame
+    {
+        public string status;
+    }
+
     public static class Session
     {
         public static User CurrentUser = null;

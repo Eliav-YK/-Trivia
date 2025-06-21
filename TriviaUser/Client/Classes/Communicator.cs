@@ -88,17 +88,33 @@ namespace Client
             KeyValuePair<bool, string> ret = new KeyValuePair<bool, string>(LoginServerMessage(messageReceived), l.response);
             return ret;
         }
-        public JsonQuestionAnswer GetQuestionAnswer(string Information)
+        public QuestionAnswerData GetQuestionAnswer(string information)
         {
-            Information.Replace("\n", "");
-            Information.Replace("\r", "");
-            byte[] messageSent = Encoding.ASCII.GetBytes(Information);
+            information = information.Replace("\n", "").Replace("\r", "");
+
+            byte[] messageSent = Encoding.ASCII.GetBytes(information);
             int byteSent = sender.Send(messageSent);
+
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recv = ParseJsonFromResponse(messageReceived,byteRecv);
-            return (JsonConvert.DeserializeObject<JsonQuestionAnswer>(recv));
+
+            string recv = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+
+            
+            try
+            {
+                var questionAnswer = JsonConvert.DeserializeObject<QuestionAnswerData>(recv);
+                return questionAnswer;
+            }
+            catch (JsonException ex)
+            {
+                // Log or handle parse error gracefully
+                Console.WriteLine($"JSON parsing error: {ex.Message}");
+                return null; // or throw, or return default QuestionAnswerData object
+            }
         }
+
+
         public bool LoginServerMessage(byte[] msg)
         {
             string jsonCode = ParseJsonFromResponse(msg,msg.Length);
@@ -240,13 +256,23 @@ namespace Client
             CloseRoom l = JsonConvert.DeserializeObject<CloseRoom>(recvmsg);
             return l.status;
         }
+        public string StartGameRequest(string Information)
+        {
+            byte[] messageSent = Encoding.ASCII.GetBytes(Information);
+            int byteSent = sender.Send(messageSent);
+            byte[] messageReceived = new byte[1024];
+            int byteRecv = sender.Receive(messageReceived);
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+            StartGame l = JsonConvert.DeserializeObject<StartGame>(recvmsg); 
+            return l.status;
+        }
         public string GetGameResults(string Information)
         {
             byte[] messageSent = Encoding.ASCII.GetBytes(Information);
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
         public string SubmitAnswerRequest(string Information)
@@ -264,9 +290,9 @@ namespace Client
             int byteSent = sender.Send(messageSent);
             byte[] messageReceived = new byte[1024];
             int byteRecv = sender.Receive(messageReceived);
-            string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
-            Response l = JsonConvert.DeserializeObject<Response>(recvmsg);
-            return l.response;
+            string recvmsg = WaitForGameAdmin.ParseJsonFromResponse(messageReceived, byteRecv);
+            LeaveRoomResponse l = JsonConvert.DeserializeObject<LeaveRoomResponse>(recvmsg);
+            return l.leave_room;
         }
         public string GetHighScores(string Information)
         {
@@ -286,5 +312,7 @@ namespace Client
             string recvmsg = ParseJsonFromResponse(messageReceived, byteRecv);
             return recvmsg;
         }
+        
+
     }
 }

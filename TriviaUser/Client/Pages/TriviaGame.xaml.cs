@@ -1,106 +1,173 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
-using System.Text;
-using System.Threading;
+using System.Threading.Tasks;
+using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using Newtonsoft.Json;
+using System.Windows.Threading;
 
 namespace Client
 {
-
     public partial class TriviaGame : Window
     {
-        public System.Diagnostics.Stopwatch watch;
+        public Stopwatch watch;
         public string lastClickedAnswer;
-        public JsonQuestionAnswer qa;
+        public QuestionAnswerData qa;
         public User currClient;
-        public TriviaGame(User client)
+
+        private List<(int id, string text)> rawAnswersWithIds = new List<(int id, string text)>();
+        private bool isWaitingForServerResponse = false;
+        private int answerTimeout;
+        private Timer autoAnswerTimer;
+
+        public TriviaGame(User user, int timeout)
         {
-            currClient = new User(client);
             InitializeComponent();
-            initializeQA();
+            currClient = new User(user);
+            answerTimeout = timeout;
+            LoadNextQuestion();
         }
+
         public void initializeQA()
         {
+            Console.WriteLine("[DEBUG] initializeQA called");
+
             JsonGlobalRequest request = new JsonGlobalRequest
             {
                 type = "get_question"
             };
-            qa = currClient.GetCommunicator().GetQuestionAnswer(Newtonsoft.Json.JsonConvert.SerializeObject(request, new Newtonsoft.Json.JsonSerializerSettings
+
+            string jsonRequest = JsonConvert.SerializeObject(request, new JsonSerializerSettings
             {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
-            watch = System.Diagnostics.Stopwatch.StartNew();
-            if (qa.Data == null)
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
+
+            Console.WriteLine($"[DEBUG] Sending get_question request: {jsonRequest}");
+
+            qa = currClient.GetCommunicator().GetQuestionAnswer(jsonRequest);
+
+            watch = Stopwatch.StartNew();
+
+            if (qa == null || string.IsNullOrEmpty(qa.question))
             {
-                JsonGlobalRequest jsonRequest = new JsonGlobalRequest
+                Console.WriteLine("[DEBUG] No question received or empty question. Fetching game results...");
+
+                JsonGlobalRequest jsonRequestResults = new JsonGlobalRequest
                 {
                     type = "get_game_results"
                 };
-                string gameResult = currClient.GetCommunicator().GetGameResults(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
+
+                string jsonRequestResultsStr = JsonConvert.SerializeObject(jsonRequestResults, new JsonSerializerSettings
                 {
-                    NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                    Formatting = Newtonsoft.Json.Formatting.None
-                }));
+                    NullValueHandling = NullValueHandling.Ignore,
+                    Formatting = Formatting.None
+                });
+
+                string gameResult = currClient.GetCommunicator().GetGameResults(jsonRequestResultsStr);
                 GameScore gs = new GameScore(gameResult, currClient);
                 gs.Show();
                 Close();
+                return;
             }
 
-            if (qa.Data != null)
+            Answer.Items.Clear();
+            rawAnswersWithIds.Clear();
+            QuestionBox.Text = qa.question;
+
+            foreach (var pair in qa.answers)
             {
-                QuestionBox.Text = qa.Data.Question;
-                Answer.Items.Clear();
-                foreach (KeyValuePair<string, string> entry in qa.Data.Answers)
-                {
-                    Answer.Items.Add(entry.Value);
-                }
+                int id = Convert.ToInt32(pair[0]);
+                string text = pair[1].ToString();
+                rawAnswersWithIds.Add((id, text));
+                Answer.Items.Add(text);
             }
+
+            Answer.IsEnabled = true;
+            Console.WriteLine("[DEBUG] Question and answers populated in UI");
+            StartQuestionTimer(answerTimeout);
+            StartAutoAnswerTimer(); 
         }
-        private void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
+
+        private async void Answer_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (Answer.SelectedIndex < 0 || Answer.SelectedIndex >= Answer.Items.Count) return;
+            if (isWaitingForServerResponse) return;
+
+            autoAnswerTimer?.Stop(); 
+
+            isWaitingForServerResponse = true;
+
             try
             {
                 lastClickedAnswer = Answer.Items[Answer.SelectedIndex].ToString();
-                SubmitAnswer();
+                Answer.IsEnabled = false;
+
+                await Task.Run(() => SubmitAnswer());
+
                 initializeQA();
             }
-            catch
+            catch (Exception ex)
             {
-
+                MessageBox.Show("An error occurred: " + ex.Message);
+            }
+            finally
+            {
+                isWaitingForServerResponse = false;
+                Answer.IsEnabled = true;
             }
         }
 
         public void SubmitAnswer()
         {
             watch.Stop();
-            foreach (KeyValuePair<string, string> entry in qa.Data.Answers)
-            {
-                if (entry.Value.Equals(lastClickedAnswer))
-                {
+            var selected = rawAnswersWithIds.FirstOrDefault(x => x.text == lastClickedAnswer);
 
-                    JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
-                    {
-                        type = "submit_answer",
-                        answer_id = int.Parse(entry.Key),
-                        time_to_answer = watch.ElapsedMilliseconds
-                    };
-                    string resp = currClient.GetCommunicator().SubmitAnswerRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
-                    {
-                        NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                        Formatting = Newtonsoft.Json.Formatting.None
-                    }));
-                }
+            if (selected == default)
+            {
+                MessageBox.Show("Selected answer not found.");
+                return;
             }
+
+            JsonSubmitAnswerRequest jsonRequest = new JsonSubmitAnswerRequest
+            {
+                type = "submit_answer",
+                answer_id = selected.id,
+                time_to_answer = watch.ElapsedMilliseconds
+            };
+
+            string jsonPayload = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
+
+            string resp = currClient.GetCommunicator().SubmitAnswerRequest(jsonPayload);
+            Console.WriteLine($"[DEBUG] SubmitAnswer response: {resp}");
+        }
+
+        private void StartAutoAnswerTimer()
+        {
+            autoAnswerTimer?.Stop();
+
+            autoAnswerTimer = new Timer(answerTimeout * 1000);
+            autoAnswerTimer.Elapsed += (s, e) =>
+            {
+                autoAnswerTimer.Stop();
+                Dispatcher.Invoke(() =>
+                {
+                    if (!isWaitingForServerResponse && Answer.Items.Count > 0)
+                    {
+                        Console.WriteLine("[DEBUG] Auto-answer timer expired. Selecting default answer.");
+                        Answer.SelectedIndex = 0; 
+                    }
+                });
+            };
+            autoAnswerTimer.AutoReset = false;
+            autoAnswerTimer.Start();
         }
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
@@ -110,17 +177,55 @@ namespace Client
                 type = "back_to_menu"
             };
 
-            string resp = currClient.GetCommunicator().BackToMenuRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
+            string requestJson = JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
             {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
-            }));
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
+            });
 
-            if (resp.Equals("back_to_menu: success"))
+            string resp = currClient.GetCommunicator().BackToMenuRequest(requestJson);
+
+            if (resp.Trim().Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
             {
                 Main main = new Main(currClient);
                 main.Show();
+                Close();
             }
+            else
+            {
+                MessageBox.Show("Failed to return to menu.");
+            }
+        }
+        private DispatcherTimer _questionTimer;
+        private int _timeLeftInSeconds;
+
+        private void StartQuestionTimer(int seconds)
+        {
+            // Stop and detach previous timer if exists
+            if (_questionTimer != null)
+            {
+                _questionTimer.Stop();
+                _questionTimer.Tick -= QuestionTimer_Tick;
+            }
+
+            _timeLeftInSeconds = seconds;
+            QuestionTimerLabel.Content = $"Time: {_timeLeftInSeconds}";
+
+            _questionTimer = new DispatcherTimer();
+            _questionTimer.Interval = TimeSpan.FromSeconds(1);
+            _questionTimer.Tick += QuestionTimer_Tick;
+            _questionTimer.Start();
+        }
+
+
+        private void QuestionTimer_Tick(object sender, EventArgs e)
+        {
+            _timeLeftInSeconds--;
+            QuestionTimerLabel.Content = $"Time: {_timeLeftInSeconds}";
+        }
+        private void LoadNextQuestion()
+        {
+            initializeQA();
         }
     }
 }

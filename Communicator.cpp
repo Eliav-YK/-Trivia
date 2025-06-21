@@ -157,8 +157,6 @@ void Communicator::handleMessage(SOCKET user, const std::string& message)
             handler = m_clients[user];
         }
 
-        std::cout << "[DEBUG] Current handler for user " << user << ": " << handler << std::endl;
-
         json j = json::parse(message);
         std::string type = j.value("type", "");
 
@@ -200,7 +198,11 @@ unsigned int Communicator::convertTypeToId(const std::string& type)
         { "get_user_stats", REQUEST_HIGH_SCORE},
         { "leave_room",REQUEST_LEAVE_ROOM},
         {"close_room", REQUEST_CLOSE_ROOM},
-        {"start_room", REQUEST_START_GAME}
+        {"start_game", REQUEST_START_GAME},
+        {"submit_answer", REQUEST_SUBMIT_ANSWER},
+        {"get_game_results", REQUEST_GET_GAME_RESULTS},
+        {"get_question", REQUEST_GET_QUESTION},
+        {"back_to_menu",REQUEST_LEAVE_ROOM}
     };
 
     auto it = typeToId.find(type);

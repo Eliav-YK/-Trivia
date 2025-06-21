@@ -1,16 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using Newtonsoft.Json;
 
 namespace Client
@@ -21,45 +12,88 @@ namespace Client
     public partial class GameScore : Window
     {
         User currClient;
+
         public GameScore(string gameResult, User client)
         {
             InitializeComponent();
-            string parsedResults = parse(gameResult);
+            currClient = new User(client);
+            string parsedResults = ParseGameResults(gameResult);
             Score.Content = parsedResults;
-            currClient = new User(client); 
         }
 
-        private string parse(string gameResult)
+        // Classes to match the JSON structure
+        public class GameResultEntry
         {
-            const int bracketMinCount = 3;
-            string ret = "";
-            int bracketCount = 0;
-            int firstIndexToRemove = 0;
-
-            while(gameResult[firstIndexToRemove] != '\0')
-            {
-                firstIndexToRemove++;
-            }
-
-            gameResult = gameResult.Remove(firstIndexToRemove);
-
-            for(int i = 0; i < gameResult.Length; i++)
-            {
-                if (gameResult[i].Equals('{')) bracketCount++;
-                else if (gameResult[i].Equals('}'))
-                {
-                    bracketCount--;
-                    ret += '\n';
-                }
-
-                if(bracketCount >= bracketMinCount && !gameResult[i].Equals('{') && !gameResult[i].Equals('"'))
-                {
-                    ret += gameResult[i];
-                }
-            }
-
-            return ret;
+            public int CorrectAnswersCount { get; set; }
+            public string Username { get; set; }
+            public int WrongAnswerCount { get; set; }
+            public double averageAnswerTime { get; set; }
         }
+
+        public class GameResultsResponse
+        {
+            public List<GameResultEntry> results { get; set; }
+            public int status { get; set; }
+        }
+
+        private string FixMalformedGameResult(string rawData)
+        {
+            if (string.IsNullOrEmpty(rawData))
+                return rawData;
+
+            string fixedData = rawData;
+
+            fixedData = fixedData.Replace("\"resuilts\"", "\"results\"");
+
+            int firstResultsIndex = fixedData.IndexOf("\"results\"");
+            if (firstResultsIndex != -1)
+            {
+                int secondResultsIndex = fixedData.IndexOf("\"results\"", firstResultsIndex + 1);
+                if (secondResultsIndex != -1)
+                {
+                    int startRemove = fixedData.IndexOf("[", secondResultsIndex);
+                    int endRemove = fixedData.IndexOf("[", secondResultsIndex + 1);
+
+                    fixedData = fixedData.Remove(secondResultsIndex, "\"results\":[".Length);
+                }
+            }
+
+
+            return fixedData;
+        }
+
+        private string ParseGameResults(string gameResult)
+        {
+            if (string.IsNullOrEmpty(gameResult))
+                return "No results to display.";
+
+            string fixedJson = FixMalformedGameResult(gameResult);
+
+            try
+            {
+                var parsed = JsonConvert.DeserializeObject<GameResultsResponse>(fixedJson);
+                if (parsed == null || parsed.results == null || parsed.results.Count == 0)
+                    return "No results found.";
+
+                var sb = new StringBuilder();
+                foreach (var r in parsed.results)
+                {
+                    sb.AppendLine($"Player: {r.Username}");
+                    sb.AppendLine($"Correct Answers: {r.CorrectAnswersCount}");
+                    sb.AppendLine($"Wrong Answers: {r.WrongAnswerCount}");
+                    sb.AppendLine($"Average Answer Time: {r.averageAnswerTime} ms");
+                    sb.AppendLine("----------------------------");
+                }
+                return sb.ToString();
+            }
+            catch (Exception ex)
+            {
+                return $"Error parsing results: {ex.Message}\nRaw data: {fixedJson}";
+            }
+        }
+
+
+
 
         private void ExitGame_Click(object sender, RoutedEventArgs e)
         {
@@ -68,17 +102,21 @@ namespace Client
                 type = "back_to_menu"
             };
 
-            string resp = currClient.GetCommunicator().BackToMenuRequest(Newtonsoft.Json.JsonConvert.SerializeObject(jsonRequest, new Newtonsoft.Json.JsonSerializerSettings
+            string resp = currClient.GetCommunicator().BackToMenuRequest(JsonConvert.SerializeObject(jsonRequest, new JsonSerializerSettings
             {
-                NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.None
             }));
 
-            if (resp.Equals("back_to_menu: success"))
+            if (resp.Trim().Equals("back_to_menu: success", StringComparison.OrdinalIgnoreCase))
             {
                 Main main = new Main(currClient);
                 main.Show();
                 Close();
+            }
+            else
+            {
+                MessageBox.Show("Failed to return to menu.");
             }
         }
     }

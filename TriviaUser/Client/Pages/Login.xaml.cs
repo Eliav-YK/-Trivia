@@ -60,7 +60,6 @@ namespace Client
 
         private void Button_Click_1(object sender, RoutedEventArgs e)
         {
-            //signup button
             Signup s = new Signup(client);
             s.Show();
             Close();

@@ -5,7 +5,18 @@
 #include <vector>
 #include "AllStructs.h"
 #include "LoggedUser.h"
-#include "Question.h"
+#include <stdexcept>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <list>
+#include <utility>
+#include <algorithm>
+#include <thread>
+#include <chrono>
+#include <random>
+#include <mutex>
 
 #define DATA_BASE_NAME "TriviaDB.sqlite"
 #define SUCSSES 0
@@ -25,6 +36,7 @@ protected:
 };
 class sqliteDataBase : public IDataBase
 {
+	static std::mutex db_mutex;
 public:
 	sqliteDataBase();
 	~sqliteDataBase();
@@ -39,4 +51,6 @@ public:
 	int getNumOfPlayerGame(std::string name);
 	int getPlayersScore(std::string name);
 	std::vector<LoggedUser> getHighScores();
+	int submitgamestats(const GameData& data, const LoggedUser& user);
+	Question getQuestionByTextWithAnswers(const std::string& questionText);
 };

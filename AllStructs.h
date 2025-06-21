@@ -3,6 +3,7 @@
 #include <string>
 #include <vector> 
 #include "Question.h"
+#include <map>
 class Room;
 #define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 // 0
@@ -10,7 +11,6 @@ class Room;
 #define RESPOND_LOGIN 51
 #define RESPOND_SIGNUP 50
 #define RESPOND_ERROR 55
-#define BIGGEST_MESSAGE 1098
 #define SUCCESS 0x00 
 #define FAILURE 0x01 
 #define REQUEST_LOGIN 114
@@ -27,7 +27,11 @@ class Room;
 #define REQUEST_GET_ROOM_STATE 142
 #define REQUEST_CLOSE_ROOM 159
 #define REQUEST_START_GAME 909
-
+#define REQUEST_GET_GAME_RESULTS 162
+#define REQUEST_SUBMIT_ANSWER 161
+#define REQUEST_GET_QUESTION 160
+#define REQUEST_START_TRIVIA 512
+#define REQUEST_BACK_TO_MENU 152
 
 #define RESPOND_LOGOUT 60
 #define RESPOND_GET_ROOMS 61
@@ -40,6 +44,9 @@ class Room;
 #define RESPOND_START_GAME 322
 #define RESPOND_GET_ROOM_STATE 323
 #define RESPOND_LEAVE_ROOM 324
+#define RESPOND_SUBMIT_ANSWER 325
+#define RESPOND_GET_GAME_RESULTS 326
+#define RESPOND_GET_QUESTION 327
 class IRequestHandler;
 struct RequestInfo
 {
@@ -197,11 +204,18 @@ struct RoomData
 };
 struct GameData
 {
+	std::string username;
 	Question currentQuestion;
 	unsigned int correctAnswerCount;
 	unsigned int WrongAnswerCount;
 	unsigned int AverangeAnswerTime;
+	bool hasFinished; 
+
+	GameData()
+		: currentQuestion(Question()), correctAnswerCount(0),
+		WrongAnswerCount(0), AverangeAnswerTime(0), hasFinished(false) {}
 };
+
 struct HighScoresListResponse
 {
 	std::vector<std::string> highScores;
@@ -214,7 +228,7 @@ struct CloseRoomResponse
 
 struct StartGameResponse
 {
-	unsigned int status;
+	std::string  status;
 };
 
 struct LeaveRoomResponse
@@ -229,4 +243,36 @@ struct GetRoomStateResponse
 	std::vector<std::string> players;
 	unsigned int AnswerCount;
 	unsigned int answerTimeOut;
+};
+struct SubmitAnswerResponse
+{
+	unsigned int status;
+};
+struct LeaveGameResponse
+{
+	unsigned int status;
+};
+struct PlayerResults
+{
+	std::string Username;
+	unsigned int CorrectAnswersCount;
+	unsigned int WrongAnswerCount;
+	float averageAnswerTime;
+};
+
+struct GetGameResultsResponse
+{
+	unsigned int status;
+	std::vector<PlayerResults> results;
+};
+struct GetQuestionResponse
+{
+	unsigned int status;
+	std::string question;
+	std::map<unsigned int, std::string> answers;
+};
+struct SubmitAnswerReq
+{
+	unsigned int answer_id;
+	long time_to_answer;
 };

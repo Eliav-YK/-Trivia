@@ -237,3 +237,69 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const
     buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
     return buffer;
 }
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const SubmitAnswerResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_SUBMIT_ANSWER);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const LeaveGameResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_LEAVE_ROOM);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetGameResultsResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+
+    std::vector<json> resultsJson;
+    for (const PlayerResults& player : response.results)
+    {
+        resultsJson.push_back({
+            {"Username", player.Username},
+            {"CorrectAnswersCount", player.CorrectAnswersCount},
+            {"WrongAnswerCount", player.WrongAnswerCount},
+            {"averageAnswerTime", player.averageAnswerTime}
+            });
+    }
+
+    j["results"] = resultsJson;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_GET_GAME_RESULTS);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeResponse(const GetQuestionResponse& response)
+{
+    json j;
+    j["status"] = response.status;
+    j["question"] = response.question;
+    j["answers"] = response.answers;
+
+    std::string jsonStr = j.dump();
+    std::vector<unsigned char> buffer;
+    buffer.push_back(RESPOND_GET_QUESTION);
+    appendIntToBuffer(buffer, static_cast<unsigned int>(jsonStr.size()));
+    buffer.insert(buffer.end(), jsonStr.begin(), jsonStr.end());
+    return buffer;
+}

@@ -49,7 +49,6 @@ namespace Client
                 return;
             }
 
-            // Prevent further selections while joining
             RoomList.IsEnabled = false;
 
             JsonJoinRoomRequest joinRoom = new JsonJoinRoomRequest
@@ -132,7 +131,7 @@ namespace Client
                     }
                 }
 
-                Thread.Sleep(1000); // You can increase this to 5 minutes if needed
+                Thread.Sleep(1000); // Can adjust refresh interval
             }
         }
     }

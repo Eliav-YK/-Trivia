@@ -46,34 +46,28 @@ namespace Client
 
         private string parse(string highScores)
         {
-            // Remove first 2 characters (e.g. "A◄")
             if (highScores.Length > 2)
                 highScores = highScores.Substring(2);
 
             try
             {
                 JObject obj = JObject.Parse(highScores);
-                JArray scoresArray = (JArray)obj["HighScores"];
 
-                if (scoresArray == null || scoresArray.Count == 0)
+                if (obj["HighScores"] is JArray scoresArray && scoresArray.Count > 0)
+                {
+                    return string.Join(Environment.NewLine, scoresArray.Select(s => s.ToString()));
+                }
+                else
                 {
                     return "No best players";
                 }
-
-                // Join all scores into a multiline string
-                StringBuilder sb = new StringBuilder();
-                foreach (var score in scoresArray)
-                {
-                    sb.AppendLine(score.ToString());
-                }
-
-                return sb.ToString().TrimEnd();
             }
-            catch (Exception e)
+            catch
             {
-                return "There are no players dear!";
+                return highScores; 
             }
         }
+
 
         private void Back_Click(object sender, RoutedEventArgs e)
         {
